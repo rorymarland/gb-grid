@@ -4,7 +4,7 @@ Notable changes in each release. Version numbers follow
 [semantic versioning](https://semver.org/), so the `1` image tag only moves to
 releases that keep working with your existing settings and data.
 
-## 1.19.0 (unreleased)
+## 1.19.0 (2026-12-02)
 
 - **A new top menu.** The single row of 18 pages is now four sections across
   the top bar (Now, Running the grid, Over time and Explore), each opening a
