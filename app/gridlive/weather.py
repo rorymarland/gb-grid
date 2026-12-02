@@ -13,7 +13,16 @@ the first run):
 
 Then the page sets them against what the grid did: wind farms' output against wind speed (a
 power curve), demand against temperature, and solar output against sunshine, over the last 90
-days."""
+days.
+
+The wind comes from Open-Meteo's default blend (best_match), not the Met Office's 2 km UKV model.
+Checked in December 2026: each model's British wind at 100 m against Elexon's metered wind output
+(FUELHH), a power curve fitted on 1 September to 16 October and scored on 17 October to 2
+December. For hours already past UKV missed by 1,267 MW against the blend's 1,312 (3% better),
+but for the forecast made the day before it missed by 1,485 MW against 1,361 (9% worse), and it
+only reaches two days ahead. Open-Meteo has gusts only at 10 m, where across the wind points they
+run at about 1.08 times the mean 100 m up (0.97 to 1.14 for most hours), so they say little
+more about turbines cutting out than the hub-height wind already does."""
 
 import json
 import math
