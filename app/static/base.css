@@ -142,14 +142,36 @@ kbd { font: 600 11px/1 var(--font); color: var(--muted); border: 1px solid var(-
 .theme-menu button[aria-checked="true"] { color: var(--ink); font-weight: 600; }
 .theme-menu button[aria-checked="true"]::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 
+/* The four sections, each a menu of its pages with a line on what each is for */
+.sects { display: flex; align-items: center; gap: 2px; flex: none; margin-left: 6px; }
+.sect { position: relative; }
+.sect-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+  font: 500 14.5px/1.2 var(--font); padding: 8px 10px; border-radius: 9px; white-space: nowrap; }
+.sect-btn .chev { width: 12px; height: 12px; flex: none; opacity: 0.7; transition: transform 0.15s ease; }
+.sect-btn:hover, .sect-btn[aria-expanded="true"] { background: var(--chip); color: var(--ink); }
+.sect-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+/* The section you're in */
+.sect-btn[data-here] { color: var(--ink); font-weight: 650; }
+.sect-panel { position: absolute; left: -6px; top: calc(100% + 8px); z-index: 80; width: 360px; background: var(--raised);
+  border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; }
+.sect-panel[data-align="right"] { left: auto; right: -6px; }
+.sect-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.sect-panel a { display: grid; gap: 2px; padding: 9px 12px 10px; border-radius: 10px; text-decoration: none; }
+.sect-panel a b { font-weight: 620; font-size: 15px; color: var(--ink); }
+.sect-panel a span { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.sect-panel a:hover, .sect-panel a:focus-visible { background: var(--chip); outline: none; }
+.sect-panel a[aria-current="page"] { background: var(--chip); box-shadow: inset 3px 0 0 var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .sect-panel:not([hidden]) { animation: panel-in 0.14s ease-out; }
+}
+@keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Under the top bar, pinned: the pages of the section you're in */
 .navbar { position: sticky; top: 0; z-index: 50; background: var(--bar-bg); border-bottom: 1px solid var(--hair);
   -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
 .nav { max-width: none; padding-left: 17px; display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .nav::-webkit-scrollbar { display: none; }
-.nav-group { display: flex; flex: none; }
-.nav-group + .nav-group { margin-left: 12px; padding-left: 12px; position: relative; }
-.nav-group + .nav-group::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: var(--hair); }
-.nav a { position: relative; flex: none; text-decoration: none; font-size: 14.5px; font-weight: 500; color: var(--ink-2); padding: 12px 11px 13px; white-space: nowrap; }
+.nav a { position: relative; flex: none; text-decoration: none; font-size: 14.5px; font-weight: 500; color: var(--ink-2); padding: 11px 11px 12px; white-space: nowrap; }
 .nav a:hover { color: var(--ink); }
 .nav a::after { content: ''; position: absolute; left: 11px; right: 11px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: transparent; }
 .nav a:hover::after { background: var(--axis); }
@@ -160,20 +182,34 @@ kbd { font: 600 11px/1 var(--font); color: var(--muted); border: 1px solid var(-
 .nav.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
 .nav.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 
-/* Phones and narrow windows: the top bar pins itself and the pages move into the menu */
+/* Narrower windows: the tools lose their words first, then the search box shrinks */
+@media (max-width: 1180px) {
+  .tools a.tool-btn .tool-word, .theme-wrap .tool-word { display: none; }
+}
+@media (max-width: 1020px) {
+  .search-btn { min-width: 0; padding: 7px 9px; margin-right: 2px; }
+  .search-btn .tool-word, .search-btn kbd { display: none; }
+  .top-bar { gap: 12px; }
+}
+/* Phones and narrow windows: the top bar pins itself and the sections move into the menu; the
+   current section's pages stay, as a row to swipe, under it */
 @media (max-width: 860px) {
   .top { position: sticky; top: 0; z-index: 50; background: var(--bar-bg); border-bottom: 1px solid var(--hair);
     -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
-  .navbar { display: none; }
+  .sects { display: none; }
+  .navbar { position: static; background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav { padding: 0 5px; }
+  .nav a { font-size: 14px; padding: 10px 11px 11px; }
   .top-bar { min-height: 56px; gap: 12px; }
   .menu-btn { display: inline-flex; }
-  .search-btn { min-width: 0; border: 0; padding: 7px 9px; margin: 0; color: var(--ink-2); }
-  .search-btn kbd, .tools .tool-word, .tools a.tool-btn, .theme-wrap { display: none; }
+  .search-btn { border: 0; margin: 0; color: var(--ink-2); }
+  .tools .tool-word, .tools a.tool-btn, .theme-wrap { display: none; }
   .menu-btn .tool-word { display: inline; }
   html { scroll-padding-top: 70px; }
 }
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
+  .nav.wrap { padding: 0 5px; }
   .live { font-size: 12.5px; }
 }
 @media (max-width: 400px) {

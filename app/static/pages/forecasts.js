@@ -202,11 +202,114 @@ function renderOwn(d) {
     else if (!k.n) text = 'Kept since ' + longDate.format(new Date(k.collecting * 1000)) + '. The first scores come once a forecast day is over.';
     else {
       var days = Math.round(k.n / 48);
-      text = 'Kept since ' + longDate.format(new Date(k.collecting * 1000)) + '; ' + G.plural(days, 'day', 'days') + ' scored so far' +
+      text = 'Kept since ' + longDate.format(new Date(k.collecting * 1000)) + '; ' +
+        (days < 1 ? G.plural(k.n, 'half hour', 'half hours') : G.plural(days, 'day', 'days')) + ' scored so far' +
         (days < 30 ? ', with the 30-day score filling in.' : '.') + (k.d30 ? ' Typical miss: ' + measure(k, k.d30) + '.' : '');
     }
     list.appendChild(h('li', null, [h('b', { text: k.title }), h('span', { text: text })]));
   });
+}
+
+/* ---------- the dashboard's own figures ---------- */
+
+function estChart(box, e) {
+  var series = e.day.series, unit = e.unit;
+  var width = Math.max(260, box.clientWidth || 400), height = 180, padL = unit === 'MW' ? 52 : 58, padR = 6, padT = 10, padB = 24;
+  var values = [];
+  series.forEach(function (p) { values.push(p[1], p[2], p[3]); });
+  var top = Math.max.apply(null, values.concat([1])), step = niceStep(top, 3), hi = Math.ceil(top / step) * step;
+  var start = series[0][0], end = series[series.length - 1][0] + 1800;
+  var x = function (t) { return padL + (t + 900 - start) / (end - start) * (width - padL - padR); };
+  var y = function (v) { return padT + (hi - v) / hi * (height - padT - padB); };
+  var svg = s('svg', { viewBox: '0 0 ' + width + ' ' + height, height: height, role: 'img', 'aria-label': e.title + ' on ' + dayFmt.format(fromIso(e.day.d)) });
+  for (var v = 0; v <= hi + 1e-9; v += step) {
+    svg.appendChild(s('line', { 'class': 'grid-line', x1: padL, x2: width - padR, y1: y(v).toFixed(1), y2: y(v).toFixed(1) }));
+    svg.appendChild(s('text', { 'class': 'axis-text', x: padL - 6, y: (y(v) + 4).toFixed(1), 'text-anchor': 'end',
+      text: unit === 'MW' ? (v / 1000).toFixed(step >= 1000 ? 0 : 1) + ' GW' : G.int(v) + ' ' + unit }));
+  }
+  [0, 6, 12, 18].forEach(function (hr) {
+    var t = start + hr * 3600;
+    if (t < end) svg.appendChild(s('text', { 'class': 'axis-text', x: x(t - 900).toFixed(1), y: height - 6, 'text-anchor': hr ? 'middle' : 'start', text: G.hm(t) }));
+  });
+  var paths = ['', '', ''];
+  series.forEach(function (p, i) { for (var k = 0; k < 3; k++) paths[k] += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[k + 1]).toFixed(1); });
+  svg.appendChild(s('path', { 'class': 'fc-act', d: paths[2] }));
+  svg.appendChild(s('path', { 'class': 'fc-fc', d: paths[0] }));
+  svg.appendChild(s('path', { 'class': 'fc-own', d: paths[1] }));
+  var cross = s('line', { 'class': 'xhair', y1: padT, y2: height - padB, visibility: 'hidden' });
+  svg.appendChild(cross);
+  box.appendChild(svg);
+  var tip = makeTip(box);
+  svg.addEventListener('pointermove', function (ev) {
+    var r = svg.getBoundingClientRect(), at = start + ((ev.clientX - r.left) * width / r.width - padL) / (width - padL - padR) * (end - start);
+    var i = 0;
+    series.forEach(function (p, j) { if (Math.abs(p[0] + 900 - at) < Math.abs(series[i][0] + 900 - at)) i = j; });
+    var p = series[i], cx = x(p[0]);
+    cross.setAttribute('x1', cx.toFixed(1)); cross.setAttribute('x2', cx.toFixed(1)); cross.setAttribute('visibility', 'visible');
+    tip.show(G.hm(p[0]) + ' to ' + G.hm(p[0] + 1800), [
+      { cls: 'fc-act-sw', value: amount(p[3], unit), label: 'the real figure' },
+      { cls: 'fc-fc-sw', value: amount(p[1], unit), label: e.figures[0].label },
+      { cls: 'fc-own-sw', value: amount(p[2], unit), label: e.figures[1].label }
+    ], cx * r.width / width, 30);
+  });
+  svg.addEventListener('pointerleave', function () { tip.hide(); cross.setAttribute('visibility', 'hidden'); });
+}
+
+function estStatus(e) {
+  if (!e.since) return 'Starts with the next half hour.';
+  var since = longDate.format(new Date(e.since * 1000));
+  if (!e.n) return 'Kept since ' + since + ' (' + G.plural(e.kept, 'half hour', 'half hours') + '), waiting for the real figures: ' + e.outcome + '.';
+  var text = 'Kept since ' + since + '; ' + G.plural(e.n, 'half hour', 'half hours') + ' with the real figure in the last 30 days, from ' + e.outcome + '.';
+  return text;
+}
+
+function mapCard(e) {
+  var status;
+  if (!e.n) status = e.kept ? 'The Map’s estimates kept for ' + G.plural(Math.max(1, Math.round(e.kept / 48)), 'day', 'days') + ' so far. The first scores come once Elexon publishes its meter readings, about a week after each day.'
+    : 'Starts with the next half hour.';
+  else status = G.plural(e.n, 'half hour', 'half hours') + ' and ' + G.plural(e.all.stations, 'station', 'stations') + ' compared in the last 30 days, with ' + e.outcome + '.';
+  var parts = [h('figcaption', null, [h('b', { text: e.title }), h('span', { text: status })])];
+  if (e.n) {
+    var row = function (name, share, bias) {
+      return h('tr', null, [h('th', { scope: 'row', text: name }), h('td', { cls: 'num' }, [h('b', { text: num(share) ? pct(share, 0) : '–' })]),
+        h('td', { cls: 'num', text: Math.abs(bias) < 1 ? 'Even' : G.int(Math.abs(bias)) + ' MW ' + (bias > 0 ? 'too high' : 'too low') })]);
+    };
+    parts.push(h('table', { cls: 'data fc-est-table' }, [h('thead', null, [h('tr', null, [h('th', { scope: 'col', text: 'Stations' }),
+      h('th', { scope: 'col', cls: 'num', text: 'Typical miss, share of output' }), h('th', { scope: 'col', cls: 'num', text: 'Lean, a station' })])]),
+      h('tbody', null, [row('All of them', e.all.share, e.all.bias)].concat(e.kinds.map(function (k) { return row(k.name, k.share, k.bias); })))]));
+    parts.push(h('p', { cls: 'fc-day-note', text: 'Furthest out, on average each half hour:' }));
+    parts.push(h('ul', { cls: 'fc-worst' }, e.worst.map(function (w) {
+      return h('li', null, [h('a', { href: '/station?id=' + w.id, text: w.name }), h('span', { text: ': the Map said ' + G.int(w.est) + ' MW, it metered ' + G.int(w.met) + ' MW' })]);
+    })));
+  }
+  return h('figure', { cls: 'fc-est' }, parts);
+}
+
+function renderEstimates(d) {
+  var host = clear(byId('ests')), charts = [];
+  (d.estimates || []).forEach(function (e) {
+    if (e.key === 'map') { host.appendChild(mapCard(e)); return; }
+    var rows = e.figures.map(function (f, i) {
+      return h('tr', null, [h('th', { scope: 'row' }, [h('i', { cls: 'sw line ' + (i ? 'fc-own-sw' : 'fc-fc-sw'), 'aria-hidden': 'true' }), ' ', f.label]),
+        h('td', { cls: 'num' }, [h('b', { text: f.score ? amount(f.score.mae, e.unit) : '–' })]),
+        h('td', { cls: 'num', text: f.score ? lean({ unit: e.unit }, f.score) : '–' })]);
+    });
+    var chart = e.day ? h('div', { cls: 'chart fc-day-chart' }) : null;
+    host.appendChild(h('figure', { cls: 'fc-est' }, [
+      h('figcaption', null, [h('b', { text: e.title }), h('span', { text: estStatus(e) })]),
+      h('table', { cls: 'data fc-est-table' }, [h('thead', null, [h('tr', null, [h('th', { scope: 'col', text: 'Figure' }),
+        h('th', { scope: 'col', cls: 'num', text: 'Typical miss, last 30 days' }), h('th', { scope: 'col', cls: 'num', text: 'Lean' })])]), h('tbody', null, rows)]),
+      e.day ? h('p', { cls: 'fc-day-note', text: dayFmt.format(fromIso(e.day.d)) + ', half hour by half hour:' }) : null,
+      chart
+    ]));
+    if (chart) charts.push([chart, e]);
+  });
+  charts.forEach(function (c) { estChart(c[0], c[1]); });
+  if (charts.length) host.appendChild(h('ul', { cls: 'fc-legend' }, [
+    h('li', null, [h('i', { cls: 'sw line fc-act-sw' }), 'The real figure']),
+    h('li', null, [h('i', { cls: 'sw line fc-fc-sw' }), 'NESO’s']),
+    h('li', null, [h('i', { cls: 'sw line fc-own-sw' }), 'The dashboard’s'])
+  ]));
 }
 
 /* ---------- the page ---------- */
@@ -221,6 +324,7 @@ function render(d) {
   renderScore(d);
   renderLongs(d);
   renderOwn(d);
+  renderEstimates(d);
   var wind = d.kinds.filter(function (k) { return k.key === 'wind'; })[0];
   G.setLive('good', wind && wind.d30 ? 'Wind forecast typical miss: ' + measure(wind, wind.d30) : 'Forecast records up to date');
 }

@@ -47,6 +47,7 @@ OVERRIDES = {
     10039: {'name': 'Keadby 1 and 2', 'fuel': 'CCGT', 'prefixes': 'KEAD-', 'capacity': 1627},
     10047: {'name': 'Pembroke', 'capacity': 2180},
     10067: {'name': 'Grain', 'fuel': 'CCGT', 'units': 'GRAI-6 GRAI-7 GRAI-8', 'capacity': 1275},
+    10053: {'capacity': 1234},   # both units, as connected in NESO's TEC register (the database has only the second)
     10101: {'fuel': 'CCGT', 'capacity': 1180},
     10115: {'name': 'Errochty'}, 10116: {'name': 'Fasnakyle'}, 10125: {'name': 'Sloy'},
     10130: {'capacity': 1185}, 10131: {'name': 'Heysham 1 and 2', 'capacity': 2385},
@@ -173,13 +174,15 @@ def main():
     gppd = {r['gppd_idnr']: number(r['capacity_mw'])
             for r in read_csv(os.path.join(attr, 'global-power-plant-database', 'global_power_plant_database.csv'))
             if r.get('country') == 'GBR'}
+    # REPD records by their Ref ID and Old Ref ID, each to (the record, its MW): a station listing
+    # both IDs of one record must count it once, not twice
     repd = {}
-    for r in read_csv(os.path.join(attr, 'renewable-energy-planning-database',
-                                   'renewable-energy-planning-database-q2-june-2021.csv')):
+    for i, r in enumerate(read_csv(os.path.join(attr, 'renewable-energy-planning-database',
+                                                'renewable-energy-planning-database-q2-june-2021.csv'))):
         cap = number(r.get('Installed Capacity (MWelec)'))
         for key in ('Ref ID', 'Old Ref ID'):
             if r.get(key) and cap:
-                repd[r[key].strip()] = cap
+                repd[r[key].strip()] = (i, cap)
 
     # GB outlines (unsimplified) for nation and offshore classification
     with open(ne_path, encoding='utf-8') as handle:
@@ -218,6 +221,13 @@ def main():
             if r.get('lat'):
                 wikidata[int(r['id'])] = (float(r['lat']), float(r['lon']))
 
+    # Capacities from NESO's TEC register for stations with none, as tools/check_capacities.py
+    # found them and they were checked by hand
+    tec = {}
+    tec_path = os.path.join(ROOT, 'tools', 'tec_capacities.csv')
+    if os.path.exists(tec_path):
+        tec = {int(r['id']): float(r['capacity_mw']) for r in read_csv(tec_path)}
+
     rows = []
     for r in ids:
         sid = int(r['dictionary_id'])
@@ -243,8 +253,9 @@ def main():
         if capacity is None:
             total = sum(gppd.get(g) or 0 for g in split_ids(r.get('gppd_idnr')))
             if not total:
-                total = sum(repd.get(k) or 0 for k in split_ids(r.get('old_repd_id')) + split_ids(r.get('new_repd_id')))
-            capacity = round(total) if total else ''
+                records = dict(repd[k] for k in split_ids(r.get('old_repd_id')) + split_ids(r.get('new_repd_id')) if k in repd)
+                total = sum(records.values())
+            capacity = round(total) if total else (round(tec[sid]) if sid in tec else '')
         name = override.get('name') or clean_name(r['name'] or '')
         if not name:
             continue
@@ -255,6 +266,8 @@ def main():
         re.compile(pattern, re.I)
         lat, lon = wikidata.get(sid, (lat, lon))
         nation, offshore = classify(lat, lon, fuel)
+        if not capacity and sid in tec:
+            capacity = round(tec[sid])
         rows.append([sid, name, fuel, '%.4f' % lat, '%.4f' % lon, nation, offshore, capacity, '', prefixes, pattern])
 
     rows.sort(key=lambda row: row[0])

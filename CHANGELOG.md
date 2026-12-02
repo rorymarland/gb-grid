@@ -4,6 +4,38 @@ Notable changes in each release. Version numbers follow
 [semantic versioning](https://semver.org/), so the `1` image tag only moves to
 releases that keep working with your existing settings and data.
 
+## 1.19.0 (unreleased)
+
+- **A new top menu.** The single row of 18 pages is now four sections across
+  the top bar (Now, Running the grid, Over time and Explore), each opening a
+  menu of its pages with a line on what each is for, and a pinned row under
+  it with just the pages of the section you're in. Keyboard: arrow keys move
+  between sections and through a menu, Escape closes it. On a phone the
+  current section's pages sit in a row to swipe along under the top bar.
+- **The dashboard's own figures, scored,** on the Forecasts page: carbon
+  intensity now (NESO's live figure and the dashboard's own) against NESO's
+  final figure, and each station's output on the Map against what Elexon says
+  it metered a week later, by kind of station and with the stations it was
+  furthest out on. Kept from the day you update; Map scores start about a
+  week later, carbon ones when NESO's historic generation mix catches up.
+  Eight requests to Elexon a day.
+- The dashboard's own carbon intensity, used when NESO's live figure is
+  missing, now counts imports at each neighbour's live figure, not a typical
+  one.
+- **Station capacities corrected.** 22 stations, 20 of them wind farms, had
+  their capacity counted twice when the station list was built, about 1.7 GW
+  in all: Stronelairg showed 456 MW, not 228. Seabank
+  showed one of its two units. 47 stations with no capacity now have the one
+  in NESO's TEC register. This sharpens the Map's rings, the storm warnings'
+  capacities and the wind weighting on the Weather page.
+  `tools/check_capacities.py` checks the list against the register.
+- Tried and left out: a nowcast for wind from small farms on local networks,
+  scaling NESO's forecast by how the big wind farms run against theirs. Over
+  a month of real data it did far worse, as the big farms run under their
+  forecast mostly because NESO turns them down for constraints, and NESO's
+  later outturn for the small ones is its own estimate, within 1% of the
+  forecast, so nothing could be shown to beat it.
+
 ## 1.18.4 (2026-11-23)
 
 - Fixed: the History page stuck on "Downloading the history from NESO…".

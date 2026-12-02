@@ -23,6 +23,7 @@ from .home import Home, run_home
 from .constraints import Constraints
 from .review import Review
 from .forecasts import Forecasts
+from .accuracy import Accuracy
 from .imbalance import Imbalance
 from .gas import Gas
 from .neighbours import Neighbours
@@ -55,7 +56,7 @@ def main():
     App.home = App.grid.home = Home(store, status)
     App.constraints = App.grid.constraints = Constraints(store, fleet)
     App.review = Review(store, App.grid, App.home)
-    App.forecasts = Forecasts(store)
+    App.forecasts = Forecasts(store, fleet)
     App.imbalance = Imbalance(store)
     App.gas = Gas(store)
 
@@ -91,6 +92,7 @@ def main():
         ('neighbours', Neighbours(store).poll),
         ('weather', Weather(store, fleet).poll),
         ('pipeline', Pipeline(store).poll),
+        ('accuracy', Accuracy(store, App.grid).poll),
     ]
     if ENTSOE_API_KEY:
         jobs.append(('entsoe', Entsoe(store).poll))

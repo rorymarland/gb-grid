@@ -1,6 +1,6 @@
 /* Forecasts */
-:root { --fc-fc: #2f72c4; --fc-act: var(--ink); }
-:root[data-theme="dark"] { --fc-fc: #6a9be0; }
+:root { --fc-fc: #2f72c4; --fc-act: var(--ink); --fc-own: #c2571a; }
+:root[data-theme="dark"] { --fc-fc: #5a8ed6; --fc-own: #d9773c; }
 .fc-waiting { padding: 8px 0 60px; font-size: 17px; color: var(--ink-2); max-width: 66ch; }
 
 /* The latest day: small multiples */
@@ -24,6 +24,18 @@
 .sw.fc-gap-sw { background: var(--fc-fc); opacity: 0.25; }
 .tip .key.fc-fc-sw { background: var(--fc-fc); height: 3px; }
 .tip .key.fc-act-sw { background: var(--fc-act); height: 3px; }
+.fc-own { fill: none; stroke: var(--fc-own); stroke-width: 2; stroke-linejoin: round; }
+.sw.fc-own-sw, .tip .key.fc-own-sw { background: var(--fc-own); height: 3px; }
+
+/* The dashboard's own figures */
+.fc-ests { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 30px 40px; margin-top: 8px; }
+.fc-est { margin: 0; min-width: 0; }
+.fc-est figcaption b { display: block; font-size: 15px; font-weight: 620; }
+.fc-est figcaption span { display: block; font-size: 13px; color: var(--ink-2); line-height: 1.5; margin-top: 3px; max-width: 70ch; }
+.fc-est-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0 12px; }
+.fc-est-table th[scope="row"] { font-weight: 500; width: 55%; }
+.fc-est-table td { white-space: nowrap; }
+.fc-est-table td b { font-weight: 640; font-variant-numeric: tabular-nums; }
 
 /* The scorecard */
 .fc-table-wrap { overflow-x: auto; }
@@ -52,3 +64,6 @@
   .fc-hide-sm { display: none; }
   .fc-own li { grid-template-columns: minmax(0, 1fr); }
 }
+.fc-worst { list-style: none; margin: 0; padding: 0; font-size: 13.5px; display: grid; gap: 4px; }
+.fc-worst a { font-weight: 560; }
+.fc-worst span { color: var(--ink-2); }

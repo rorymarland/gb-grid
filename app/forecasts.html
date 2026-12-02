@@ -10,7 +10,7 @@
 <main class="wrap" id="main">
   <section class="page-head">
     <h1>Forecasts</h1>
-    <p class="lede">How close NESO’s forecasts came to what happened. Wind and demand are forecast the day before; NESO publishes those forecasts with what followed, back to 2018 and 2021. For carbon intensity and solar, the dashboard keeps the day-before forecast itself and scores it once the day is over.</p>
+    <p class="lede">How close NESO’s forecasts came to what happened. Wind and demand are forecast the day before; NESO publishes those forecasts with what followed, back to 2018 and 2021. For carbon intensity and solar, the dashboard keeps the day-before forecast itself and scores it once the day is over. It scores its own figures too, against the real ones published later.</p>
   </section>
 
   <p class="fc-waiting" id="waiting">Fetching NESO’s forecast records. The first time, eight years of them take a minute or two.</p>
@@ -51,6 +51,12 @@
       <ul class="fc-own" id="own"></ul>
     </section>
 
+    <section class="panel" aria-labelledby="est-title" id="est-panel">
+      <div class="panel-head"><h2 id="est-title">The dashboard’s own figures</h2></div>
+      <p class="sub">Some of what the dashboard shows now is a stand-in until the real figure is published: an estimate, or a forecast for a half hour that’s already here. It keeps what it showed for each half hour and scores it when the real figure arrives, against the alternative, over the same half hours.</p>
+      <div class="fc-ests" id="ests"></div>
+    </section>
+
     <section class="panel" aria-labelledby="how-title">
       <div class="panel-head"><h2 id="how-title">How this works</h2></div>
       <div class="explain">
@@ -58,6 +64,9 @@
         <p>Demand is NESO’s day-ahead forecast of national demand, against the outturn NESO publishes with it.</p>
         <p>Carbon intensity, half an hour ahead, is NESO’s last forecast before each half hour against its own later estimate of what the intensity was. It’s a test of the model rather than of the weather, so the misses are small; the day-before forecast the dashboard keeps is the harder test.</p>
         <p>Solar is NESO’s forecast for solar panels on local networks, against Sheffield Solar’s estimate of all of Britain’s solar, so it includes a little that the forecast doesn’t cover.</p>
+        <p>Carbon intensity now is NESO’s Carbon Intensity API figure, which the Overview shows, and the dashboard’s own from the five-minute mix, with imports at each neighbour’s live figure. Both are scored against the carbon intensity in NESO’s historic generation mix, which comes weeks later.</p>
+        <p>Each power station’s output on the Map is modelled from what its units told NESO they would do, and any instructions since. Elexon publishes what each unit metered about a week later; eight half hours of each day are compared, station by station.</p>
+        <p>Wind from small farms on local networks isn’t scored, though it’s the biggest figure the dashboard takes on trust. NESO forecasts it, and its later outturn is its own estimate rather than a meter reading, within 1% of the forecast, so there’s nothing independent to score it against.</p>
         <p id="source">Data: NESO’s Historic Day Ahead Wind Forecasts, Day Ahead Half Hourly Demand Forecast Performance, National Carbon Intensity Forecast, Wind BOA Volumes and historic generation mix, under the NESO Open Data Licence; Sheffield Solar’s PV_Live.</p>
       </div>
     </section>

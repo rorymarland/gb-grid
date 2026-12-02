@@ -98,8 +98,10 @@ class Grid(LiveViews, MapViews, SystemViews, LongtermViews, SummaryViews, EventV
         return sum(values) / len(values) if values else None
 
     @staticmethod
-    def mix(fuels, embedded_wind, embedded_solar):
-        """Turn one instant of FUELINST data (MW) into display categories (MW)."""
+    def mix(fuels, embedded_wind, embedded_solar, import_ci=None):
+        """Turn one instant of FUELINST data (MW) into display categories (MW). Imports count at
+        `import_ci` ({country: g/kWh}, the neighbours' live figures) where given, else at the
+        typical IMPORT_FACTORS."""
         def g(code):
             return float(fuels.get(code) or 0.0)
         other = g('OTHER') + sum(mw for code, mw in fuels.items()
@@ -129,7 +131,7 @@ class Grid(LiveViews, MapViews, SystemViews, LongtermViews, SummaryViews, EventV
         emitted = sum(max(0.0, m[k]) * factor for k, factor in CARBON_FACTORS.items() if k in m)
         # Britain's own generation, on NESO's factors (imports and storage left out)
         m['generation_ci'] = emitted / generation if generation > 0 else None
-        emitted += sum(mw * IMPORT_FACTORS.get(country, 300) for country, mw in countries.items() if mw > 0)
+        emitted += sum(mw * (import_ci or {}).get(country, IMPORT_FACTORS.get(country, 300)) for country, mw in countries.items() if mw > 0)
         m['carbon_estimate'] = emitted / m['supply'] if m['supply'] > 0 else None
         m['links'] = links
         m['countries'] = countries

@@ -149,6 +149,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS home_rate (fuel TEXT NOT NULL, kind TEXT NOT NULL, start INTEGER NOT NULL,
                 end INTEGER, p REAL NOT NULL, PRIMARY KEY (fuel, kind, start)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS inertia (t INTEGER PRIMARY KEY, v REAL NOT NULL, mkt REAL) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS st_hh (t INTEGER NOT NULL, id INTEGER NOT NULL, mw REAL NOT NULL, PRIMARY KEY (id, t)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS st_met (t INTEGER NOT NULL, id INTEGER NOT NULL, mw REAL NOT NULL, PRIMARY KEY (id, t)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS tec (num TEXT PRIMARY KEY, name TEXT, customer TEXT, site TEXT, host TEXT, agreement TEXT,
                 status TEXT, plant TEXT, kind TEXT, connected REAL, change REAL, total REAL, eff TEXT, gate TEXT) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS tec_hist (d TEXT NOT NULL, status TEXT NOT NULL, kind TEXT NOT NULL, mw REAL NOT NULL,

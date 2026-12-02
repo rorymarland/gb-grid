@@ -170,7 +170,10 @@ class LiveViews:
         # Generation mix at the latest 5-minute period
         fuels = self.load_generation(t, t)[t]
         wind_table, solar_table, wind_basis, solar_basis = self.load_embedded(t - 3600, t + 3600)
-        m = self.mix(fuels, self.interpolate(wind_table, t), self.interpolate(solar_table, t))
+        # Imports at the neighbours' live carbon intensity where there is one, for the estimate
+        neighbour_ci = country_carbon(self.store, t)
+        m = self.mix(fuels, self.interpolate(wind_table, t), self.interpolate(solar_table, t),
+                     {c: d['v'] for c, d in neighbour_ci.items()})
         supply = m['supply'] or 1.0
 
         def source(key, label, gw_value, group, note=None):
@@ -205,7 +208,6 @@ class LiveViews:
             name, country, capacity, note = INTERCONNECTORS.get(code, (code, 'Other', None, ''))
             links.append({'code': code, 'name': name, 'country': country, 'capacity': capacity,
                           'note': note, 'gw': r2(mw / 1000.0)})
-        neighbour_ci = country_carbon(self.store, t)
         countries = [{'country': c, 'gw': r2(m['countries'][c] / 1000.0), 'ci': neighbour_ci.get(c)}
                      for c in COUNTRY_ORDER + sorted(set(m['countries']) - set(COUNTRY_ORDER))
                      if c in m['countries']]

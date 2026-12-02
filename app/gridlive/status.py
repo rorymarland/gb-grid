@@ -36,6 +36,7 @@ SOURCE_LABELS = {
     'weather': 'Weather (Open-Meteo: wind at hub height, temperature and sunshine)',
     'neighbours': 'Neighbours’ carbon intensity (RTE for France, Energinet for Denmark)',
     'pipeline': 'What’s being built (NESO TEC register)',
+    'accuracy': 'The dashboard’s own figures, kept and scored (Elexon meter readings for the Map)',
     'imbalance': 'Imbalance prices, trades and temperature (Elexon)',
     'forecasts': 'Forecast scorecard (NESO forecast records, and day-ahead forecasts kept here)',
 }

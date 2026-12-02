@@ -101,6 +101,66 @@ function setupNav() {
 }
 
 /* The phone menu: a sheet listing every page by group */
+/* The four section menus: one open at a time; Escape, a click elsewhere or tabbing away closes it */
+function setupSections() {
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.sect-btn'));
+  if (!buttons.length) return;
+  function panelOf(button) { return byId(button.getAttribute('aria-controls')); }
+  function close(button, focus) {
+    var panel = panelOf(button);
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (focus) button.focus();
+  }
+  function closeAll(except) { buttons.forEach(function (b) { if (b !== except) close(b); }); }
+  function open(button) {
+    closeAll(button);
+    var panel = panelOf(button);
+    panel.removeAttribute('data-align');
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    // Keep the panel on screen: hang it from the button's right edge if it would run off
+    if (panel.getBoundingClientRect().right > document.documentElement.clientWidth - 8) panel.setAttribute('data-align', 'right');
+  }
+  buttons.forEach(function (button, i) {
+    button.addEventListener('click', function () {
+      if (button.getAttribute('aria-expanded') === 'true') close(button); else open(button);
+    });
+    button.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        open(button);
+        var first = panelOf(button).querySelector('a');
+        if (first) first.focus();
+      } else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        var next = buttons[(i + (ev.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length];
+        var wasOpen = button.getAttribute('aria-expanded') === 'true';
+        close(button);
+        next.focus();
+        if (wasOpen) open(next);
+      }
+    });
+    var panel = panelOf(button);
+    panel.addEventListener('keydown', function (ev) {
+      var links = Array.prototype.slice.call(panel.querySelectorAll('a')), at = links.indexOf(document.activeElement);
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        links[(at + (ev.key === 'ArrowDown' ? 1 : links.length - 1) + links.length) % links.length].focus();
+      }
+    });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var openButton = buttons.filter(function (b) { return b.getAttribute('aria-expanded') === 'true'; })[0];
+    if (openButton) close(openButton, true);
+  });
+  document.addEventListener('click', function (ev) { if (!ev.target.closest('.sect')) closeAll(); });
+  document.addEventListener('focusin', function (ev) { if (!ev.target.closest('.sect')) closeAll(); });
+  window.addEventListener('gb:width', function () { closeAll(); });
+}
+
 function setupSheet() {
   var sheet = byId('menu-sheet'), button = byId('menu-btn');
   if (!sheet || !button || !sheet.showModal) return;
@@ -135,8 +195,8 @@ var palette = { items: null, results: [], active: 0 };
 function paletteItems() {
   if (palette.items) return palette.items;
   var items = [];
-  Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
-    items.push({ kind: 'Page', title: a.textContent, text: a.getAttribute('data-desc') || '', href: a.getAttribute('href') });
+  Array.prototype.forEach.call(document.querySelectorAll('.sect-panel a'), function (a) {
+    items.push({ kind: 'Page', title: a.querySelector('b').textContent, text: a.getAttribute('data-desc') || '', href: a.getAttribute('href') });
   });
   items.push({ kind: 'Page', title: 'Display', text: 'Full-screen slides for a spare screen or tablet', href: '/display' });
   Object.keys(GLOSSARY).forEach(function (key) {
@@ -300,6 +360,7 @@ function start() {
   applyTheme();
   setupTheme();
   setupNav();
+  setupSections();
   setupSheet();
   setupSkip();
   setupPalette();

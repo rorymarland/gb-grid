@@ -18,6 +18,7 @@ from .constraints import file_end, resources
 from .config import NESO, log
 from .fetch import FetchError, as_float
 from .imbalance import temperatures
+from .accuracy import estimates_view, map_view
 from .timeutil import local_epoch, parse_time, settlement_start, uk_clock, uk_day, uk_midnight_utc
 
 WIND_RESOURCE = '7524ec65-f782-4258-aaf8-5b926c17b966'     # Historic Day Ahead Wind Forecasts
@@ -49,8 +50,9 @@ def cutoff(t):
 
 
 class Forecasts:
-    def __init__(self, store):
+    def __init__(self, store, fleet=None):
         self.store = store
+        self.fleet = fleet
         self.fetched = 0
         self.version = 0
         self.cache = None
@@ -192,11 +194,12 @@ class Forecasts:
         """/api/forecasts, worked out again when the data changes or the hour does."""
         key = (self.store.scalar('SELECT MAX(t) FROM fwind'), self.store.scalar('SELECT MAX(t) FROM fdemand'),
                self.store.scalar('SELECT MAX(t) FROM fci'), self.store.scalar('SELECT COUNT(act) FROM fsnap'),
-               self.store.scalar('SELECT MAX(t) FROM lh'), int(now // 3600))
+               self.store.scalar('SELECT MAX(t) FROM lh'), self.store.scalar("SELECT COUNT(*) FROM fsnap WHERE kind IN ('ci_live', 'ci_own')"),
+               self.store.scalar('SELECT COUNT(*) FROM st_met'), int(now // 3600))
         cached = self.cache
         if cached and cached[0] == key:
             return cached[1]
-        body = view(self.store, now)
+        body = view(self.store, now, self.fleet)
         self.cache = (key, body)
         return body
 
@@ -285,7 +288,7 @@ def headline(s, measure):
     return s.get('cap_pct') if measure == 'cap' else s['pct'] if measure == 'pct' else s['mae']
 
 
-def view(store, now):
+def view(store, now, fleet=None):
     """What /api/forecasts returns."""
     kinds = []
     for key in ORDER:
@@ -337,4 +340,4 @@ def view(store, now):
             for w in item['worst']:
                 w['temp'] = temps.get(w['d'])
         kinds.append(item)
-    return {'now': int(now), 'kinds': kinds}
+    return {'now': int(now), 'kinds': kinds, 'estimates': estimates_view(store, now) + [map_view(store, fleet, now)]}

@@ -856,6 +856,8 @@ def constraint_records():
 
 
 TRIP_PERIOD, TRIP_OFFSET = 37800, 9000   # a mock trip every 10.5 hours
+B1610_LAG_DAYS = 7
+B1610_ASKED = []
 TRIP_UNITS = [('T_HEYM12', 'HEYM12', 'Nuclear', 610), ('T_WBURB-2', 'WBURB-2', 'Fossil Gas', 440),
               ('T_SCCL-3', 'SCCL-3', 'Fossil Gas', 380)]
 
@@ -1387,6 +1389,25 @@ class Handler(BaseHTTPRequestHandler):
                                  'timeFrom': iso(points[i]), 'timeTo': iso(points[i + 1]),
                                  'levelFrom': levels[i][unit['ngc']], 'levelTo': levels[i + 1][unit['ngc']],
                                  'nationalGridBmUnit': unit['ngc'], 'bmUnit': unit['elexon']})
+            return self.send(200, {'data': rows})
+        if path == '/bmrs/api/v1/datasets/B1610':
+            # Metered output a week after the day: what each unit said it would do, give or take,
+            # with wind farms making a tenth less than they said, as they often do
+            from datetime import date as _date
+            day = _date.fromisoformat(q['settlementDate'])
+            period = int(q['settlementPeriod'])
+            start = settlement_start(day, period)
+            B1610_ASKED.append((day.isoformat(), period))
+            if start > _clock.time() - B1610_LAG_DAYS * 86400:
+                return self.send(200, {'data': []})
+            mid = unit_levels(start + 900)
+            rows = []
+            for unit in FLEET:
+                level = mid[unit['ngc']] * (0.9 if unit.get('fuel') == 'WIND' else 1.0) * (1 + 0.04 * math.sin(start / 5000.0 + len(unit['ngc'])))
+                rows.append({'dataset': 'B1610', 'psrType': 'Generation', 'bmUnit': unit['elexon'], 'nationalGridBmUnitId': unit['ngc'],
+                             'settlementDate': day.isoformat(), 'settlementPeriod': period, 'quantity': round(level / 2, 3)})
+            rows.append({'dataset': 'B1610', 'bmUnit': '2__AALAB000', 'nationalGridBmUnitId': None, 'settlementDate': day.isoformat(),
+                         'settlementPeriod': period, 'quantity': -0.136})
             return self.send(200, {'data': rows})
         if path == '/bmrs/api/v1/datasets/BOALF':
             start, end = parse(q['from']), parse(q['to'])

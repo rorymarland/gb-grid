@@ -31,10 +31,11 @@ standard library inside.
 | Glossary | `/glossary` | Every term the dashboard uses, in plain English |
 | Display | `/display` | A full-screen slideshow for a spare screen |
 
-**Getting around.** On a computer the pages sit in a bar along the top,
-grouped as Now, Running the grid, Over time and Explore; the bar stays
-pinned as you scroll. On a phone they're in the Menu, with a line on what
-each page shows. Press `/` or `⌘K` (`Ctrl+K` on Windows) anywhere to search
+**Getting around.** On a computer the top bar has four sections, Now,
+Running the grid, Over time and Explore, each a menu of its pages with a line
+on what each shows; under it, pinned as you scroll, are the pages of the
+section you're in. On a phone the sections are in the Menu, and the current
+section's pages sit in a row under the top bar to swipe along. Press `/` or `⌘K` (`Ctrl+K` on Windows) anywhere to search
 the pages, power stations by name, and glossary terms. The site is light by
 default; the theme
 button switches to dark or to match your device, and remembers the choice.
@@ -323,6 +324,17 @@ constraint isn't counted as a miss. NESO doesn't publish its day-before
 carbon intensity and solar forecasts with what followed, so the dashboard
 keeps them: each half hour's forecast as it stood at noon the day before,
 scored once the half hour is over.
+
+**The dashboard's own figures** are scored the same way, against the real
+ones published later. Carbon intensity now, NESO's live figure and the
+dashboard's own from the mix (with imports at each neighbour's live figure),
+against the carbon intensity in NESO's historic generation mix weeks later.
+And each power station's output on the Map, modelled from what its units
+told NESO they'd do, against what Elexon says they metered about a week
+later: eight half hours a day, one request each, by kind of station, with the
+stations the Map was furthest out on. Wind from small farms on local networks
+isn't scored: NESO's later outturn for it is NESO's own estimate, within 1% of
+its forecast, so there's nothing independent to score against.
 
 ![The forecasts page](docs/forecasts.png)
 
@@ -832,6 +844,15 @@ python3 -I tools/build_stations.py /tmp/psd/data /tmp/units.geojson
 To add a missing station, add it to `MANUAL` in `tools/build_stations.py` with
 its BM unit IDs, ID prefixes or a pattern matching its registered name, then
 rebuild.
+
+`python3 -I tools/check_capacities.py` checks the list's capacities against
+NESO's TEC register (one request to NESO; it changes nothing). It lists the
+stations whose capacity differs by over a quarter, those with none that the
+register can fill in, and those it couldn't find. A difference can be a wrong
+capacity or a register entry covering a different set of units, so each is
+checked by hand: capacities for stations with none go in
+`tools/tec_capacities.csv`, which the builder reads, and corrections in
+`OVERRIDES`.
 
 `app/station_wikidata.csv` holds each station's better location and its
 photo. It's built by `tools/build_photos.py`, run by the **Build station

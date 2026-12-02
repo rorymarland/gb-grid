@@ -91,7 +91,7 @@ PAGE_META = {
     'history': ('time', 'The mix, carbon and price since 2009'),
     'pipeline': ('time', 'The power stations, batteries and links queuing to connect'),
     'review': ('time', 'The grid’s year and your home’s, worth keeping'),
-    'forecasts': ('time', 'How good NESO’s forecasts were, and are getting'),
+    'forecasts': ('time', 'How good NESO’s forecasts and the dashboard’s own figures are'),
     'sandbox': ('explore', 'Trip a power station and see what happens'),
     'glossary': ('explore', 'Every term the dashboard uses, in plain English'),
 }
@@ -146,6 +146,7 @@ ICONS = {
     'search': '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     'display': '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 17h6M10 13.5V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     'menu': '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    'chevron': '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'close': '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     'light': '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M4.2 15.8l1.5-1.5M14.3 5.7l1.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
     'dark': '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
@@ -163,23 +164,48 @@ def nav_groups():
     return groups
 
 
+def current_group(current):
+    """The menu section a page belongs to; a single station's page sits with the map."""
+    if current in PAGE_META:
+        return PAGE_META[current][0]
+    return 'now' if current == 'station' else None
+
+
 def header_html(current):
-    def link(key, path, label, desc, extra=''):
-        return '<a href="%s"%s%s data-desc="%s"%s>%s</a>' % (
-            path, ' data-view="%s"' % key if key in ('map', 'stations') else '',
-            ' aria-current="page"' if key == current else '', html_escape(desc), extra, label)
-    bar = ''.join('<div class="nav-group" role="group" aria-label="%s">%s</div>' % (
-        html_escape(gname), ''.join(link(*item) for item in items)) for gkey, gname, items in nav_groups())
+    """The header: brand, the four sections as menus, the live status and the tools on top; under
+    them, pinned, the pages of the section you're in. On phones the sections move to the menu sheet."""
+    here = current_group(current)
+
+    def view(key):
+        return ' data-view="%s"' % key if key in ('map', 'stations') else ''
+
+    def mark(key):
+        return ' aria-current="page"' if key == current else ''
+
+    sections = ''.join(
+        '<div class="sect"><button class="sect-btn" type="button" aria-expanded="false" aria-controls="sect-%s"%s>%s%s</button>'
+        '<div class="sect-panel" id="sect-%s" hidden><ul>%s</ul></div></div>' % (
+            gkey, ' data-here' if gkey == here else '', html_escape(gname), ICONS['chevron'], gkey,
+            ''.join('<li><a href="%s"%s%s data-desc="%s"><b>%s</b><span>%s</span></a></li>' % (
+                path, view(key), mark(key), html_escape(desc), label, html_escape(desc)) for key, path, label, desc in items))
+        for gkey, gname, items in nav_groups())
+    local = [(gname, items) for gkey, gname, items in nav_groups() if gkey == here]
+    bar = ''
+    if local:
+        gname, items = local[0]
+        bar = ('<nav class="navbar" aria-label="%s"><div class="wrap nav">%s</div></nav>\n' % (
+            html_escape(gname),
+            ''.join('<a href="%s"%s%s>%s</a>' % (path, view(key), mark(key), label) for key, path, label, desc in items)))
     sheet = ''.join('<section class="sheet-group"><h2>%s</h2><ul>%s</ul></section>' % (
         html_escape(gname), ''.join('<li><a href="%s"%s%s><b>%s</b><span>%s</span></a></li>' % (
-            path, ' data-view="%s"' % key if key in ('map', 'stations') else '',
-            ' aria-current="page"' if key == current else '', label, html_escape(desc))
+            path, view(key), mark(key), label, html_escape(desc))
             for key, path, label, desc in items)) for gkey, gname, items in nav_groups())
     return (
         '<a class="skip" href="#main" id="skip">Skip to content</a>\n'
         '<div class="alert-bar" id="alert-bar" role="region" aria-label="Grid notices" hidden></div>\n'
         '<header class="top">\n  <div class="wrap top-bar">\n'
         '    <a class="brand" href="/" aria-label="GB grid overview">' + BRAND_SVG + '<span>GB grid</span></a>\n'
+        '    <nav class="sects" aria-label="Sections">' + sections + '</nav>\n'
         '    <p class="live" title=""><span class="dot" id="live-dot"></span>'
         '<span id="live-text">Connecting to the dashboard server…</span></p>\n'
         '    <div class="tools">'
@@ -196,8 +222,7 @@ def header_html(current):
         '<button class="tool-btn menu-btn" id="menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu-sheet">'
         + ICONS['menu'] + '<span class="tool-word">Menu</span></button>'
         '</div>\n  </div>\n'
-        '  <nav class="navbar" aria-label="Pages"><div class="wrap nav">' + bar + '</div></nav>\n'
-        '</header>\n'
+        '</header>\n' + bar +
         '<dialog class="sheet" id="menu-sheet" aria-label="Menu">'
         '<div class="sheet-head"><span class="brand">' + BRAND_SVG + '<span>GB grid</span></span>'
         '<button class="tool-btn" type="button" data-close aria-label="Close the menu">' + ICONS['close'] + '</button></div>'
