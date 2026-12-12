@@ -177,7 +177,9 @@ check('sessions for this region only', sorted(ids) == [101, 102, 103], ids)
 first = [e for e in sv['past'] if e['id'] == 101][0]
 check('points Octopus gave', first['given'] == 1240 and first['joined'])
 other = [e for e in sv['past'] if e['id'] == 102][0]
-check('estimated points', other['estimate'] == round(other['saved'] * 1600) and not other['joined'])
+# The estimate comes from the unrounded kWh; 'saved' is rounded to 3 places, so allow for that
+check('estimated points', abs(other['estimate'] - other['saved'] * 1600) <= 0.5 + 0.0005 * 1600 and not other['joined'],
+      (other['estimate'], other['saved']))
 # The baseline worked out independently: the previous 10 working days, skipping other session
 # days, or the previous 4 weekend days for a session at the weekend (where the mock's falls
 # depends on the day the tests run)
