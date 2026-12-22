@@ -53,7 +53,6 @@ bad += fast_bad
 
 # The store's table of UK days groups half hours exactly as ukday() does, across both clock changes,
 # including with a range limit (written +t, as the store's note asks)
-import sqlite3
 import tempfile
 store = s.Store(tempfile.mkdtemp())
 start = s.uk_midnight_utc(date(2025, 3, 25))

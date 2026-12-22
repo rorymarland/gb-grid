@@ -19,6 +19,22 @@
 .rv-status:empty { display: none; }
 .rv-waiting { padding: 8px 0 60px; font-size: 17px; color: var(--ink-2); max-width: 66ch; }
 
+/* The picture */
+.rv-print:disabled { opacity: 0.5; cursor: default; }
+.rv-solid { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.rv-solid:hover { color: var(--page); opacity: 0.88; }
+.rv-card { border: 0; border-radius: 16px; padding: 18px 20px; background: var(--raised); box-shadow: var(--shadow); width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px); overflow: auto; }
+.rv-card::backdrop { background: rgba(8, 14, 22, 0.5); }
+.rv-card-head, .rv-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rv-card-head h2 { margin: 0; font-size: 17px; }
+.rv-card canvas { display: block; height: auto; width: min(100%, calc((100dvh - 200px) * 0.8)); min-width: 240px; margin: 14px auto; border: 1px solid var(--hair); border-radius: 8px; }
+.rv-card-foot label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.rv-card-foot label[hidden] { display: none; }
+.rv-card-actions { display: inline-flex; gap: 8px; margin-left: auto; }
+.rv-card-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.rv-card-note:empty { display: none; }
+
 /* The long view: the one big chart */
 .rv-long { padding: 6px 0 34px; }
 .rv-long-title { font-family: var(--font-display); font-stretch: 90%; font-size: 17px; font-weight: 620; margin: 0 0 4px; }
@@ -96,7 +112,7 @@
 
 /* Printed, or saved as a PDF: the page without the site around it */
 @media print {
-  header.top, .navbar, .rv-controls, .foot, .toggle, #home-mode { display: none !important; }
+  header.top, .navbar, .rv-controls, .rv-card, .foot, .toggle, #home-mode { display: none !important; }
   body { background: #fff; }
   .wrap { max-width: none; padding: 0; }
   .page-head { padding-top: 0; }

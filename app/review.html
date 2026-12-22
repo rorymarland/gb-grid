@@ -13,6 +13,7 @@
       <h1 id="title">The year in review</h1>
       <div class="rv-controls">
         <label class="rv-year"><span class="visually-hidden">Year</span><select id="year"></select></label>
+        <button type="button" class="rv-print" id="picture" disabled>Make a picture</button>
         <button type="button" class="rv-print" id="print">Print or save as PDF</button>
       </div>
     </div>
@@ -95,6 +96,22 @@
       </div>
     </section>
   </div>
+
+  <dialog class="rv-card" id="card" aria-labelledby="card-title">
+    <div class="rv-card-head">
+      <h2 id="card-title">The year in a picture</h2>
+      <button type="button" class="rv-print" id="card-close">Close</button>
+    </div>
+    <canvas id="card-canvas" width="2160" height="2700" role="img"></canvas>
+    <div class="rv-card-foot">
+      <label id="card-home-row" hidden><input type="checkbox" id="card-home"> Include your home’s year</label>
+      <span class="rv-card-actions">
+        <button type="button" class="rv-print" id="card-share" hidden>Share</button>
+        <button type="button" class="rv-print rv-solid" id="card-save">Save picture</button>
+      </span>
+    </div>
+    <p class="rv-card-note" id="card-note" role="status"></p>
+  </dialog>
 
   <footer class="foot"><!--#credits--></footer>
 </main>

@@ -71,6 +71,7 @@ def uk_days(table):
 STATION_HISTORY_DAYS = 7
 FREQUENCY_DAYS = 8        # 15-second frequency readings (about 46,000 rows)
 EVENT_DAYS = 400          # the timeline
+CARBON_DAYS = 400         # carbon intensity, Great Britain's and your region's (for /api/ha/charge; about 40,000 rows)
 
 
 class Store:
@@ -241,7 +242,7 @@ class Store:
             self.db.execute('DELETE FROM gen WHERE t < ?', (cutoff,))
             # (inertia has its own table now; any left in hh from before 1.18.0 goes with the rest)
             self.db.execute('DELETE FROM hh WHERE t < ?', (cutoff,))
-            self.db.execute('DELETE FROM ci WHERE t < ?', (cutoff,))
+            self.db.execute('DELETE FROM ci WHERE t < ?', (time.time() - CARBON_DAYS * 86400,))
             self.db.execute('DELETE FROM freq WHERE t < ?', (time.time() - FREQUENCY_DAYS * 86400,))
             self.db.execute('DELETE FROM resp WHERE end < ?', (time.time() - 10 * 86400,))
             self.db.execute('DELETE FROM ev WHERE t < ?', (time.time() - EVENT_DAYS * 86400,))

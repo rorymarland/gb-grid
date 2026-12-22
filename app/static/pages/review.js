@@ -2,6 +2,7 @@
 import G from '/static/js/gb.js';
 import { FUEL_ORDER, FUEL_NAMES } from '/static/js/charts.js';
 import { renderParts } from '/static/js/summary.js';
+import { setupYearCard } from '/static/js/yearcard.js';
 
 var h = G.h, s = G.s, byId = G.byId, clear = G.clear, num = G.num, niceStep = G.niceStep, makeTip = G.makeTip;
 var state = { data: null, mode: 'energy', year: null };
@@ -410,6 +411,7 @@ function render(d) {
   renderWind(g, d.year);
   renderMoments(g);
   renderHome(d);
+  byId('picture').disabled = false;
   G.setLive('good', d.saved ? d.year + ', as saved' : 'Up to ' + longDate.format(at(g.to - 1)));
 }
 
@@ -429,6 +431,7 @@ byId('home-mode').addEventListener('click', function (e) {
   try { localStorage.setItem('gb-review-home', state.mode); } catch (err) { /* storage unavailable */ }
   renderHome(state.data);
 });
+setupYearCard(function () { return state.data; });
 byId('print').addEventListener('click', function () { window.print(); });
 /* Always print in light: dark ink on white paper */
 var printTheme = null;

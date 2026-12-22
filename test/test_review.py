@@ -81,6 +81,12 @@ check('mix: price', close(f['price'], 20.0), f['price'])
 check('mix: hours below zero', f['negative_hours'] == 24, f['negative_hours'])
 check('mix: transmission wind only', close(f['wind_tx_twh'], round(48 * 20000 / 2 / 1e6, 2)), f['wind_tx_twh'])
 
+days = rv.daily_mix(store, start, rv.bounds(2026)[1])
+check('picture: a row for each day, as the year adds up', len(days) == 2 and [d for d, _ in days] == [uk_midnight_utc(date(2026, 1, 1)), uk_midnight_utc(date(2026, 1, 2))]
+      and close(sum(v for _, day in days for v in day) / 1000, 1104000 / 1e6, 0.001), days)
+exports = server.Store(tempfile.mkdtemp())
+exports.write('INSERT INTO lh (t, gas, imports) VALUES (?, ?, ?)', [(start + i * 1800, 1000, -500) for i in range(48)], history=False)
+check('picture: net exports count as nothing', rv.daily_mix(exports, *rv.bounds(2026))[0][1] == [24.0] + [0] * 9)
 check('covered: to the end of the last whole day', rv.covered(store, start, rv.bounds(2026)[1]) == uk_midnight_utc(date(2026, 1, 3)))
 store.write(LH, [(settlement_start(date(2026, 1, 3), 1), 1, 1, 1, 1, 4, 100)], history=False)   # one half hour of the 3rd
 check('covered: a part day is left out', rv.covered(store, start, rv.bounds(2026)[1]) == uk_midnight_utc(date(2026, 1, 3)))

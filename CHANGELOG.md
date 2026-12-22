@@ -6,6 +6,17 @@ releases that keep working with your existing settings and data.
 
 ## 1.20.0 (unreleased)
 
+- **Home Assistant.** A package to copy in (`home-assistant/gb_grid.yaml`)
+  adds sensors for carbon intensity, the cleanest hours ahead, demand, the
+  mix, spare capacity and NESO's notices, a briefing for a morning message,
+  and a command that works out the CO₂ of a car charge from its times and kWh.
+  A second file receives the timeline's events. Behind them are two small
+  endpoints, `/api/ha` and `/api/ha/charge`, whose keys will stay put.
+- **The year in a picture.** Year in review can draw the year as a ring with a
+  spoke for each day, coloured by source, to save or share. Your home's
+  figures stay off it unless you tick the box.
+- Carbon intensity is now kept for 400 days rather than `HISTORY_DAYS`, so a
+  charge can be looked up later (about 40,000 small rows).
 - **Faster records and Year in review.** The all-time records (History) and
   each year's review group 300,000-odd half hours by UK day; that now runs as
   a range join on a small table of UK days instead of a Python call per half

@@ -358,6 +358,13 @@ the Display.
 
 ![The year in review](docs/review.png)
 
+**Make a picture** draws the year as a ring to save or share: a spoke for each
+day, as long as the electricity used and coloured by where it came from. It's
+drawn in your browser, in light or dark to match the page. Your home's year is
+only on it if you tick the box.
+
+![The year in a picture](docs/year-picture.png)
+
 ### What if?
 
 A sandbox for seeing how the pieces fit. **The first minute** simulates a
@@ -515,6 +522,41 @@ docker compose exec gb-grid python /app/server.py --test-notification
 one and the last error. With ntfy.sh, the topic name is the only secret and
 the messages pass through their servers; use your own ntfy server or a
 webhook to keep everything on your network.
+
+### Home Assistant
+
+[`home-assistant/gb_grid.yaml`](home-assistant/gb_grid.yaml) is a package that
+adds the grid to [Home Assistant](https://www.home-assistant.io/): carbon
+intensity (Great Britain's and your region's), the cleanest hours in the next
+day, demand, each main source's share, spare capacity, NESO's notices and a
+short briefing on the day ahead. Copy it into Home Assistant's `packages`
+folder, change the address in it to your dashboard's, and restart. One request
+a minute feeds every sensor, and none of it asks anything of NESO or Elexon.
+
+Some things to do with it:
+
+- **Run something when the grid is cleanest:** trigger on
+  `binary_sensor.gb_grid_cleanest_window_now` turning on, or at the time
+  `sensor.gb_grid_cleanest_window_start` gives. It goes by your region, or by
+  Great Britain where your region is near zero all day anyway, as Scotland's
+  often are: `greenest_place` says which.
+- **A morning message:** `{{ state_attr('sensor.gb_grid_briefing', 'briefing') }}`.
+- **The carbon of a car charge:** call `rest_command.gb_grid_charge` with the
+  start, end and kWh, and the region if you charged away from home. It
+  answers with g/kWh and kg of CO₂, weighted by how much of each half hour the
+  charge covered. Your own region is kept for 400 days from version 1.20.0,
+  every other region for three days; before that it uses Great Britain's
+  figure, which goes back to 2009, and `place` in the answer says which. Great
+  Britain's is always there too (`gb_carbon`, `gb_kg`): a charge in South
+  Scotland can come to nothing at its region's figure while gas runs further
+  south, so it's arguably the fairer one to compare a petrol car with.
+- **Events as they happen:**
+  [`gb_grid_events.yaml`](home-assistant/gb_grid_events.yaml) receives the
+  dashboard's [webhook](#notifications).
+
+Both files are tried in Home Assistant itself by
+[a workflow](.github/workflows/home-assistant.yml) each month and whenever
+they change.
 
 ### ENTSO-E: every neighbour's carbon intensity
 
@@ -777,6 +819,9 @@ Allowlist `api.neso.energy` to fix it.
 | `/api/sandbox?at=` | Starting figures for the sandbox: response held at that moment and the inertia fit |
 | `/api/forecasts` | Each forecast's latest day, last 30 days, a year earlier, months since its record began and worst days |
 | `/api/review?year=2026` | The year in review: the grid's year (figures, the year before, months, highs and lows, constraints, moments, every year since 2009) and your home's (`null` without Octopus). Without `year`, the year just finished until mid-January, then this one |
+| `/api/review/days?year=2026` | The year's mix day by day in GWh, for the picture |
+| `/api/ha?hours=3` | A flat set of readings for Home Assistant and the like: carbon, the cleanest window of that many hours (1 to 12), the mix, spare capacity, notices and a briefing. Keys may be added, but none are renamed or removed within a major version |
+| `/api/ha/charge?start=&end=&kwh=&region=` | The average carbon intensity between two times (Unix or ISO), and the CO₂ for that many kWh |
 | `/api/home` | Your home: live reading, today's half hours, the last 30 days, months and timing (`{"enabled": false}` when Octopus isn't set up) |
 | `/api/status` | 200 when generation data is fresh, otherwise 503 (handy for uptime monitors) |
 | `/healthz` | 200 when the server is running |
@@ -806,7 +851,8 @@ you edit them.
 Run the tests with `python3 test/test_units.py`, `python3 test/test_time.py`,
 `python3 test/test_edges.py` and `python3 test/test_features.py`, and each
 feed's own (`test/test_constraints.py`, `test_review.py`, `test_forecasts.py`,
-`test_imbalance.py`, `test_gas.py`, `test_neighbours.py`, `test_entsoe.py` and `test_weather.py`).
+`test_imbalance.py`, `test_gas.py`, `test_neighbours.py`, `test_entsoe.py`, `test_weather.py` and `test_ha.py`).
+`test/run_home_assistant.py` tries the Home Assistant package in the real thing.
 
 ### How the code is laid out
 

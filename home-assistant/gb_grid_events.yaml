@@ -1,0 +1,25 @@
+# Optional: grid events pushed to Home Assistant as they happen (a big power station tripping, a
+# frequency dip, a NESO notice). Copy it beside gb_grid.yaml, then on the dashboard set
+#
+#   NOTIFY_WEBHOOK_URL=http://<home assistant>:8123/api/webhook/gb-grid-events
+#
+# and restart both. The last part of that address works like a password, so change it in both places
+# to something only you know. NOTIFY_LEVEL on the dashboard decides which events are sent.
+
+automation:
+  - id: gb_grid_event
+    alias: GB grid event
+    mode: queued
+    triggers:
+      - trigger: webhook
+        webhook_id: gb-grid-events
+        allowed_methods: [POST]
+        local_only: true
+    # To narrow it: "{{ trigger.json.kind == 'outage' and (trigger.json.data.lost | default(0)) >= 1000 }}"
+    conditions: []
+    actions:
+      # Swap in your phone, such as notify.mobile_app_your_phone
+      - action: notify.persistent_notification
+        data:
+          title: "{{ trigger.json.title }}"
+          message: "{{ trigger.json.message }}"

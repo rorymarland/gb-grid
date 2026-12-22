@@ -13,6 +13,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .gas import gas_generation, home_gas_rate, view as gas_view
+from .ha import WINDOW_HOURS, charge, readings
 from .neighbours import week as neighbours_week
 from .weather import view as weather_view
 from .pipeline import view as pipeline_view
@@ -477,6 +478,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond_json(body, send_body)
             elif parts.path == '/api/forecasts':
                 self.respond_json(App.forecasts.page(time.time()) if App.forecasts else {'kinds': []}, send_body)
+            elif parts.path == '/api/review/days':
+                raw = query.get('year', [''])[0]
+                year = int(raw) if raw.isdigit() and 2009 <= int(raw[:4]) <= 2100 and len(raw) == 4 else None
+                self.respond_json(App.review.days(year) if App.review else {'days': []}, send_body)
             elif parts.path == '/api/review':
                 raw = query.get('year', [''])[0]
                 year = int(raw) if raw.isdigit() and len(raw) == 4 else None
@@ -488,6 +493,13 @@ class Handler(BaseHTTPRequestHandler):
                     hours = 1
                 display = query.get('from', [''])[0] == 'display'
                 self.respond_json(App.home.view(time.time(), hours, display) if App.home else {'enabled': False}, send_body)
+            elif parts.path == '/api/ha':
+                raw = query.get('hours', [''])[0]
+                hours = max(1, min(int(raw), 12)) if raw.isdigit() and len(raw) < 4 else WINDOW_HOURS
+                self.respond_json(readings(App.grid, time.time(), hours), send_body)
+            elif parts.path == '/api/ha/charge':
+                code, body = charge(App.store, time.time(), *(query.get(k, [''])[0] for k in ('start', 'end', 'kwh', 'region')))
+                self.respond_json(body, send_body, code=code)
             elif parts.path == '/api/live':
                 self.respond_json(App.grid.live(), send_body)
             elif parts.path == '/api/history':

@@ -1,0 +1,39 @@
+name: Home Assistant package
+
+# Tries home-assistant/*.yaml in the current Home Assistant, against the mock services
+on:
+  push:
+    branches: [main]
+    paths: ['home-assistant/**', 'app/gridlive/ha.py', 'test/run_home_assistant.py', '.github/workflows/home-assistant.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '43 5 4 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Dashboard on the mock services
+        run: |
+          python test/mock_upstream.py 9101 app > mock.log 2>&1 &
+          M=http://127.0.0.1:9101
+          DATA_DIR=$PWD/data CARBON_REGION_ID=2 HISTORY_DAYS=2 LONG_HISTORY=false STATION_PHOTOS=false \
+          ELEXON_BASE_URL=$M/bmrs/api/v1 CARBON_BASE_URL=$M/carbon PVLIVE_BASE_URL=$M/pvlive/api/v4 NESO_BASE_URL=$M/neso \
+          NATIONAL_GAS_BASE_URL=$M/gas ODRE_BASE_URL=$M/odre OPEN_METEO_BASE_URL=$M/openmeteo ENERGINET_BASE_URL=$M/energinet \
+          GRID_INTERNAL_PORT=8080 python app/server.py > server.log 2>&1 &
+          sleep 60
+          curl -fsS http://127.0.0.1:8080/api/ha
+      - name: Home Assistant
+        run: >-
+          python test/run_home_assistant.py http://127.0.0.1:8080 --
+          docker run --rm --network host -v CONFIG:/config ghcr.io/home-assistant/home-assistant:stable

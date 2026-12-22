@@ -72,6 +72,14 @@ def mix_figures(store, start, end):
     }
 
 
+def daily_mix(store, start, end):
+    """[[UK midnight, GWh of each of FUELS], ...] for the days of a year that have at least 46 half hours.
+    A day's net exports and net charging count as nothing, as neither is a source."""
+    rows = store.query('SELECT u.d, %s FROM %s WHERE u.d >= ? AND u.d < ? GROUP BY u.d HAVING COUNT(*) >= 46 ORDER BY u.d'
+                       % (SUMS, uk_days('lh')), (start, end))
+    return [[row[0], [round(max(0, v or 0) / 2000, 1) for v in row[1:]]] for row in rows]
+
+
 def implied(mix):
     """The intensity a mix implies at fixed factors (imports and zero-carbon sources count as none)."""
     return sum(FACTORS[f] * (mix.get(f) or 0) for f in FACTORS)
@@ -327,6 +335,10 @@ class Review:
         summary = self.grid.longterm_summary() if self.grid else {}
         records = summary.get('records') if summary.get('ready') else None
         return {'year': year, 'made': int(now), 'grid': grid_year(self.store, year, records), 'home': home_year(self.home, year, now)}
+
+    def days(self, year):
+        """/api/review/days: the year's mix day by day, for the picture."""
+        return {'year': year, 'fuels': FUELS, 'days': daily_mix(self.store, *bounds(year)) if year else []}
 
     def view(self, year, now):
         this_year = uk_clock(now)[0].year

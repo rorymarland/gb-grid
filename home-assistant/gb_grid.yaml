@@ -1,0 +1,156 @@
+# GB Grid for Home Assistant: grid sensors, and the carbon of a car charge.
+#
+# 1. Copy this file into a `packages` folder beside configuration.yaml.
+# 2. Change http://gb-grid.local:8080 (it's in here twice) to your dashboard's address.
+# 3. If you don't already use packages, add this to configuration.yaml:
+#
+#      homeassistant:
+#        packages: !include_dir_named packages
+#
+# 4. Restart Home Assistant.
+#
+# One request a minute feeds every sensor, and it asks nothing of NESO or Elexon.
+# Delete any sensors you don't want.
+
+rest:
+  - resource: http://gb-grid.local:8080/api/ha   # add ?hours=2 for a two-hour cleanest window (1 to 12; 3 by default)
+    scan_interval: 60
+    timeout: 20
+    sensor:
+      # Carbon. The region's sensors need CARBON_REGION_ID set on the dashboard.
+      - name: GB grid carbon intensity
+        unique_id: gb_grid_carbon
+        value_template: "{{ value_json.carbon }}"
+        availability: "{{ value_json.carbon is not none }}"
+        unit_of_measurement: g/kWh
+        state_class: measurement
+        icon: mdi:molecule-co2
+      - name: GB grid region carbon intensity
+        unique_id: gb_grid_region_carbon
+        value_template: "{{ value_json.region_carbon }}"
+        availability: "{{ value_json.region_carbon is not none }}"
+        unit_of_measurement: g/kWh
+        state_class: measurement
+        icon: mdi:molecule-co2
+        json_attributes: [region, region_carbon_index]
+
+      # The cleanest hours in the next day: your region's if it's set, but Great Britain's where the
+      # region is near zero all day (often so in Scotland). The greenest_place attribute says which
+      - name: GB grid cleanest window start
+        unique_id: gb_grid_greenest_start
+        value_template: "{{ value_json.greenest_start }}"
+        availability: "{{ value_json.greenest_start is not none }}"
+        device_class: timestamp
+        json_attributes: [greenest_place, greenest_hours, greenest_flat]
+      - name: GB grid cleanest window end
+        unique_id: gb_grid_greenest_end
+        value_template: "{{ value_json.greenest_end }}"
+        availability: "{{ value_json.greenest_end is not none }}"
+        device_class: timestamp
+      - name: GB grid cleanest window carbon
+        unique_id: gb_grid_greenest_carbon
+        value_template: "{{ value_json.greenest_carbon }}"
+        availability: "{{ value_json.greenest_carbon is not none }}"
+        unit_of_measurement: g/kWh
+        icon: mdi:leaf
+
+      # What's running
+      - name: GB grid demand
+        unique_id: gb_grid_demand
+        value_template: "{{ value_json.demand_gw }}"
+        availability: "{{ value_json.demand_gw is not none }}"
+        unit_of_measurement: GW
+        device_class: power
+        state_class: measurement
+      - name: GB grid wind share
+        unique_id: gb_grid_wind
+        value_template: "{{ value_json.wind_percent }}"
+        availability: "{{ value_json.wind_percent is not none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:wind-turbine
+      - name: GB grid solar share
+        unique_id: gb_grid_solar
+        value_template: "{{ value_json.solar_percent }}"
+        availability: "{{ value_json.solar_percent is not none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:solar-power
+      - name: GB grid nuclear share
+        unique_id: gb_grid_nuclear
+        value_template: "{{ value_json.nuclear_percent }}"
+        availability: "{{ value_json.nuclear_percent is not none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:atom
+      - name: GB grid gas share
+        unique_id: gb_grid_gas
+        value_template: "{{ value_json.gas_percent }}"
+        availability: "{{ value_json.gas_percent is not none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:fire
+      - name: GB grid imports share
+        unique_id: gb_grid_imports
+        value_template: "{{ value_json.imports_percent }}"
+        availability: "{{ value_json.imports_percent is not none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:transmission-tower-import
+      - name: GB grid low-carbon share
+        unique_id: gb_grid_low_carbon
+        value_template: "{{ value_json.low_carbon_percent }}"
+        availability: "{{ value_json.low_carbon_percent is not none }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:leaf
+
+      # How stretched it is over the next 12 hours: Comfortable, Normal, Tight or Very tight
+      - name: GB grid spare capacity
+        unique_id: gb_grid_spare
+        value_template: "{{ value_json.spare_level }}"
+        availability: "{{ value_json.spare_level is not none }}"
+        icon: mdi:gauge
+        json_attributes: [spare_mw, spare_at]
+
+      # A few sentences on the day ahead, for a morning message. They're in the `briefing`
+      # attribute, as a sensor's state can't be longer than 255 characters.
+      - name: GB grid briefing
+        unique_id: gb_grid_briefing
+        value_template: "{{ value_json.updated }}"
+        availability: "{{ value_json.updated is not none }}"
+        device_class: timestamp
+        icon: mdi:text-box-outline
+        json_attributes: [briefing]
+    binary_sensor:
+      - name: GB grid cleanest window now
+        unique_id: gb_grid_greenest_now
+        value_template: "{{ value_json.greenest_now }}"
+        availability: "{{ value_json.greenest_now is not none }}"
+        icon: mdi:leaf-circle
+      - name: GB grid notice
+        unique_id: gb_grid_alert
+        value_template: "{{ value_json.alert }}"
+        device_class: problem
+
+# The carbon of a car charge. Call rest_command.gb_grid_charge with the session's start, end and kWh:
+#
+#   - action: rest_command.gb_grid_charge
+#     data:
+#       start: "{{ states('input_datetime.charge_start') }}"   # ISO times or Unix times; UK time if there's no offset
+#       end: "{{ now().isoformat() }}"
+#       kwh: 31.4
+#       region: 2        # optional: where you charged (1 to 17, 0 for Great Britain). The dashboard's region if left out
+#     response_variable: charge
+#   - if: "{{ charge.status == 200 }}"
+#     then:
+#       - action: notify.persistent_notification
+#         data:
+#           message: "That charge came to {{ charge.content.kg }} kg of CO₂, at {{ charge.content.carbon }} g/kWh in {{ charge.content.place }}
+#             ({{ charge.content.gb_kg }} kg at Great Britain's average)."
+rest_command:
+  gb_grid_charge:
+    url: >-
+      http://gb-grid.local:8080/api/ha/charge?start={{ start | string | urlencode }}&end={{ end | string | urlencode
+      }}&kwh={{ kwh | default('') }}&region={{ region | default('') }}
+    timeout: 20
