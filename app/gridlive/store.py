@@ -4,10 +4,10 @@ import os
 import sqlite3
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from .config import log
-from .timeutil import uk_day, uk_midnight_utc
+from .timeutil import uk_day, uk_day_start, uk_midnight_utc
 
 
 # --------------------------------------------------------------------------
@@ -59,6 +59,15 @@ UPSERT_HOME = ('INSERT INTO home (fuel, t, kwh, src, ci) VALUES (?, ?, ?, ?, ?) 
                "WHERE (home.src = 'live' OR excluded.src = 'meter') "
                'AND (home.kwh IS NOT excluded.kwh OR home.src IS NOT excluded.src '
                'OR home.ci IS NOT COALESCE(excluded.ci, home.ci))')
+def uk_days(table):
+    """FROM clause grouping `table`'s half hours by UK day: u.d is the day's start (as ukday() gives),
+    u.y its year. CROSS JOIN keeps the days as the outer loop: left to choose, SQLite can scan the
+    half hours and search the days for each, which took over a minute for one year's range. To limit
+    the range, limit the days (u.d), and write any limit on the half hours as +t so that SQLite doesn't
+    search each day by it in place of the day's own bounds."""
+    return 'temp.ukd u CROSS JOIN %s ON %s.t >= u.d AND %s.t < u.e' % (table, table, table)
+
+
 STATION_HISTORY_DAYS = 7
 FREQUENCY_DAYS = 8        # 15-second frequency readings (about 46,000 rows)
 EVENT_DAYS = 400          # the timeline
@@ -84,9 +93,17 @@ class Store:
         self.db.execute('PRAGMA synchronous=NORMAL')
         # UK days and years for GROUP BY (SQLite's own date functions only know UTC):
         # ukday(t) is the UTC epoch of the UK midnight that starts t's day
-        self.db.create_function('ukday', 1, lambda t: None if t is None else uk_midnight_utc(uk_day(t)), deterministic=True)
+        self.db.create_function('ukday', 1, lambda t: None if t is None else uk_day_start(t), deterministic=True)
         self.db.create_function('ukyear', 1, lambda t: None if t is None else uk_day(t).year, deterministic=True)
         self.db.create_function('ukmonth', 1, lambda t: None if t is None else uk_day(t).month, deterministic=True)
+        # The same UK days as a table, for grouping the long history: a range join on the primary keys is
+        # many times quicker than calling ukday() for each of its 300,000+ rows (see uk_days below)
+        self.db.execute('CREATE TEMP TABLE IF NOT EXISTS ukd (d INTEGER PRIMARY KEY, e INTEGER NOT NULL, y INTEGER NOT NULL)')
+        if not self.db.execute('SELECT COUNT(*) FROM temp.ukd').fetchone()[0]:
+            first = date(2000, 1, 1)
+            days = [first + timedelta(days=i) for i in range((date(2101, 1, 1) - first).days)]
+            self.db.executemany('INSERT INTO temp.ukd VALUES (?, ?, ?)',
+                                [(uk_midnight_utc(d), uk_midnight_utc(d + timedelta(days=1)), d.year) for d in days])
         self.db.executescript('''
             CREATE TABLE IF NOT EXISTS gen (t INTEGER NOT NULL, fuel TEXT NOT NULL,
                 mw REAL NOT NULL, PRIMARY KEY (t, fuel)) WITHOUT ROWID;

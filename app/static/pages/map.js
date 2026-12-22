@@ -2,9 +2,8 @@ import G from '/static/js/gb.js';
 import { createStationMap, isIdle, linkWords } from '/static/js/stationmap.js';
 import { placeCard } from '/static/js/stationcard.js';
 
-var byId = G.byId, clear = G.clear, add = G.add, h = G.h, s = G.s, num = G.num, clamp = G.clamp, hm = G.hm, niceStep = G.niceStep, fetchText = G.fetchText, plural = G.plural, makeTip = G.makeTip, textWidth = G.textWidth, ago = G.ago;
+var byId = G.byId, clear = G.clear, add = G.add, h = G.h, s = G.s, num = G.num, clamp = G.clamp, hm = G.hm, niceStep = G.niceStep, fetchText = G.fetchText, plural = G.plural, makeTip = G.makeTip, ago = G.ago;
 
-var NS = 'http://www.w3.org/2000/svg';
 var TZ = 'Europe/London';
 var CATS = ['wind', 'solar', 'nuclear', 'gas', 'biomass', 'hydro', 'storage', 'other'];
 var NAMES = { wind: 'Wind', solar: 'Solar', nuclear: 'Nuclear', gas: 'Gas', biomass: 'Biomass', hydro: 'Hydro', storage: 'Storage', other: 'Other' };
@@ -33,7 +32,6 @@ function savePrefs() {
 /* ---------- small helpers ---------- */
 
 
-var timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
 var intFmt = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 function mw(v) { return num(v) ? intFmt.format(Math.round(v)) : '–'; }
 function gw(vMw) {

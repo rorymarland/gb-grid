@@ -4,7 +4,6 @@ import { buildStack, clear as clearMarket, COLOURS, DEFAULT_SETTINGS } from '/st
 
 var h = G.h, s = G.s, byId = G.byId, clear = G.clear, num = G.num;
 var SYNC = { nuclear: 1, gas: 1, biomass: 1, hydro: 1, coal: 1, other: 1, storage: 0.5 };
-var NAMES = { nuclear: 'nuclear', gas: 'gas', biomass: 'biomass', hydro: 'hydro', coal: 'coal', other: 'other', wind: 'wind farm', solar: 'solar farm', storage: 'storage', imports: 'interconnector' };
 var PARTS = [
   ['damping', 'Demand easing off', '--muted'], ['dc', 'Dynamic Containment', '--down'], ['dm', 'Dynamic Moderation', '--c-storage'],
   ['dr', 'Dynamic Regulation', '--c-wind'], ['gov', 'Generators’ governors', '--c-gas'], ['reserve', 'Reserve', '--c-nuclear'],

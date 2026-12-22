@@ -21,7 +21,6 @@ from .fetch import FetchError, as_float
 from .timeutil import local_epoch, parse_time, uk_clock
 
 API = NATIONAL_GAS
-FLOW_EVERY = 300            # live flows: the API keeps ten minutes of two-minute readings
 DAILY_EVERY = 3 * 3600      # daily figures
 BACKFILL_DAYS = 366
 SPACING = 20                # seconds between backfill requests

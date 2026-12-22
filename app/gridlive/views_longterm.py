@@ -6,6 +6,7 @@ from datetime import timedelta
 from .config import LONG_HISTORY
 from .timeutil import floor_to, uk_day, uk_midnight_utc
 from .longterm import LH_START, caught_up
+from .store import uk_days
 
 
 class LongtermViews:
@@ -89,15 +90,16 @@ class LongtermViews:
                 records.append({'key': key, 'title': title, 'unit': unit, 't': row[0], 'value': round(row[1], 1),
                                 'span': span, 'recent': now - row[0] < 31 * 86400, 'better': better})
 
-        full_day = 'GROUP BY d HAVING COUNT(*) >= 46'
+        full_day = 'GROUP BY u.d HAVING COUNT(*) >= 46'
+        days = uk_days('lh')
         add('cleanest-hh', 'Cleanest half hour', 'g/kWh',
             (q('SELECT t, ci FROM lh WHERE ci > 0 ORDER BY ci, t DESC LIMIT 1') or [None])[0], 'hh', 'low')
         add('cleanest-day', 'Cleanest day', 'g/kWh',
-            (q('SELECT ukday(t) AS d, AVG(ci) a FROM lh WHERE ci > 0 %s ORDER BY a LIMIT 1' % full_day) or [None])[0], 'day', 'low')
+            (q('SELECT u.d, AVG(ci) a FROM %s WHERE ci > 0 %s ORDER BY a LIMIT 1' % (days, full_day)) or [None])[0], 'day', 'low')
         add('wind-peak', 'Most wind power', 'MW',
             (q('SELECT t, COALESCE(wind, 0) + COALESCE(wind_emb, 0) w FROM lh ORDER BY w DESC LIMIT 1') or [None])[0], 'hh', 'high')
         add('windiest-day', 'Windiest day', 'MW',
-            (q('SELECT ukday(t) AS d, AVG(COALESCE(wind, 0) + COALESCE(wind_emb, 0)) a FROM lh %s ORDER BY a DESC LIMIT 1' % full_day) or [None])[0], 'day', 'high')
+            (q('SELECT u.d, AVG(COALESCE(wind, 0) + COALESCE(wind_emb, 0)) a FROM %s %s ORDER BY a DESC LIMIT 1' % (days, full_day)) or [None])[0], 'day', 'high')
         add('wind-share', 'Highest wind share', '%',
             (q('SELECT t, 100.0 * (COALESCE(wind, 0) + COALESCE(wind_emb, 0)) / generation s FROM lh '
                'WHERE generation > 10000 ORDER BY s DESC LIMIT 1') or [None])[0], 'hh', 'high')
@@ -118,7 +120,7 @@ class LongtermViews:
 
         # The latest complete day against the same weekday a year earlier
         compare = None
-        latest = q('SELECT ukday(t) AS d FROM lh %s ORDER BY d DESC LIMIT 1' % full_day)
+        latest = q('SELECT u.d FROM %s %s ORDER BY u.d DESC LIMIT 1' % (days, full_day))
         if latest:
             def day(d):
                 end = uk_midnight_utc(uk_day(d + 43200) + timedelta(days=1))
@@ -135,8 +137,8 @@ class LongtermViews:
             compare = {'now': day(d), 'then': day(then)}
 
         years = []
-        prices = dict(q("SELECT ukyear(t) y, AVG(price) FROM lp WHERE price IS NOT NULL GROUP BY y"))
-        for row in q("SELECT ukyear(t) y, %s, COUNT(*) FROM lh GROUP BY y ORDER BY y" % self.LT_SQL):
+        prices = dict(q("SELECT u.y, AVG(price) FROM %s WHERE price IS NOT NULL GROUP BY u.y" % uk_days('lp')))
+        for row in q("SELECT u.y, %s, COUNT(*) FROM %s GROUP BY u.y ORDER BY u.y" % (self.LT_SQL, days)):
             total = sum(v or 0 for v in row[1:11]) or 1
             years.append({'year': row[0], 'mix': {f: round((row[1 + i] or 0) / total, 4) for i, f in enumerate(self.LT_FUELS)},
                           'ci': None if row[12] is None else round(row[12]), 'generation': round(row[11] or 0),

@@ -1,7 +1,7 @@
 import G from '/static/js/gb.js';
 import { renderParts } from '/static/js/summary.js';
 
-var h = G.h, s = G.s, byId = G.byId, clear = G.clear, num = G.num;
+var h = G.h, s = G.s, byId = G.byId, clear = G.clear;
 var ORDER = ['frequency', 'outage', 'price', 'notice', 'record', 'clean', 'balancing', 'demand'];
 var state = { days: 7, data: null, poll: null, off: {}, daily: false };
 try {

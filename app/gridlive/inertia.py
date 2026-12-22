@@ -28,7 +28,6 @@ from .timeutil import settlement_start, uk_clock, uk_midnight_utc
 PACKAGE = 'system-inertia'
 PAGE = 32000                 # NESO's datastore gives at least this many rows a request; a year is 17,568 at most
 REREAD_DAYS = 3              # how far back the newest year is read again when it changes
-FEATURES = ['gas', 'nuclear', 'biomass', 'hydro', 'storage', 'wind', 'solar', 'imports']
 TEST_DAYS = 120
 TRAIN_DAYS = 365
 ESTIMATE_MAX_ERROR = 10.0    # % mean absolute error on the test months, above which no estimate is shown

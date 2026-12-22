@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 from .config import GAS_KG_PER_KWH, log
 from .events import MAJOR
+from .store import uk_days
 from .timeutil import uk_clock, uk_day, uk_midnight_utc
 
 FUELS = ['gas', 'coal', 'nuclear', 'wind', 'solar', 'biomass', 'hydro', 'imports', 'storage', 'other']
@@ -139,16 +140,19 @@ def year_bests(store, start, end, records):
                           'better': better, 'record': record_at.get(key) == row[0]})
 
     where = 'WHERE t >= %d AND t < %d' % (start, end)
-    full_day = 'GROUP BY d HAVING COUNT(*) >= 46'
+    # By UK day: restricted by day, with the half hours' own limit kept only as a check (the + stops SQLite
+    # searching each day by the whole year's limits instead of the day's, which made this 200 times slower)
+    by_day = '%s WHERE u.d >= %d AND u.d < %d AND +t >= %d AND +t < %d' % (uk_days('lh'), start, end, start, end)
+    full_day = 'GROUP BY u.d HAVING COUNT(*) >= 46'
     one = lambda sql: (q(sql) or [None])[0]  # noqa: E731
     add('cleanest-day', 'Cleanest day', 'g/kWh',
-        one('SELECT ukday(t) d, AVG(ci) a FROM lh %s AND ci > 0 %s ORDER BY a LIMIT 1' % (where, full_day)), 'day', 'low')
+        one('SELECT u.d, AVG(ci) a FROM %s AND ci > 0 %s ORDER BY a LIMIT 1' % (by_day, full_day)), 'day', 'low')
     add('dirtiest-day', 'Dirtiest day', 'g/kWh',
-        one('SELECT ukday(t) d, AVG(ci) a FROM lh %s AND ci > 0 %s ORDER BY a DESC LIMIT 1' % (where, full_day)), 'day', 'high')
+        one('SELECT u.d, AVG(ci) a FROM %s AND ci > 0 %s ORDER BY a DESC LIMIT 1' % (by_day, full_day)), 'day', 'high')
     add('windiest-day', 'Windiest day', 'MW',
-        one('SELECT ukday(t) d, AVG(COALESCE(wind, 0) + COALESCE(wind_emb, 0)) a FROM lh %s %s ORDER BY a DESC LIMIT 1' % (where, full_day)), 'day', 'high')
+        one('SELECT u.d, AVG(COALESCE(wind, 0) + COALESCE(wind_emb, 0)) a FROM %s %s ORDER BY a DESC LIMIT 1' % (by_day, full_day)), 'day', 'high')
     add('stillest-day', 'Stillest day', 'MW',
-        one('SELECT ukday(t) d, AVG(COALESCE(wind, 0) + COALESCE(wind_emb, 0)) a FROM lh %s %s ORDER BY a LIMIT 1' % (where, full_day)), 'day', 'low')
+        one('SELECT u.d, AVG(COALESCE(wind, 0) + COALESCE(wind_emb, 0)) a FROM %s %s ORDER BY a LIMIT 1' % (by_day, full_day)), 'day', 'low')
     add('cleanest-hh', 'Cleanest half hour', 'g/kWh', one('SELECT t, ci FROM lh %s AND ci > 0 ORDER BY ci, t DESC LIMIT 1' % where), 'hh', 'low')
     add('wind-peak', 'Most wind power', 'MW',
         one('SELECT t, COALESCE(wind, 0) + COALESCE(wind_emb, 0) w FROM lh %s ORDER BY w DESC LIMIT 1' % where), 'hh', 'high')

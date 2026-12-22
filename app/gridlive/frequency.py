@@ -68,7 +68,6 @@ def newest_resource(package, wanted=None):
 class FrequencyData:
     def __init__(self, store):
         self.store = store
-        self.response_resource = None
 
     # ---- 15-second readings -------------------------------------------------
 

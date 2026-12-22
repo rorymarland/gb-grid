@@ -4,6 +4,21 @@ Notable changes in each release. Version numbers follow
 [semantic versioning](https://semver.org/), so the `1` image tag only moves to
 releases that keep working with your existing settings and data.
 
+## 1.20.0 (unreleased)
+
+- **Faster records and Year in review.** The all-time records (History) and
+  each year's review group 300,000-odd half hours by UK day; that now runs as
+  a range join on a small table of UK days instead of a Python call per half
+  hour, cutting the first load from about 3 to 4 seconds to under a second.
+  As the database is shared, other pages and the feeds no longer wait behind
+  it either. Working out the UK time from a timestamp, used everywhere, is
+  also several times quicker.
+- **Wind's share of the balancing bill.** Balancing's day summary now says
+  what wind farms were paid to turn down (or paid back, when they bid above
+  zero), a figure the dashboard already had but didn't show.
+- Tidied unused code found by linting, including a variable declared twice on
+  Now. The weekly build's Saving Sessions test no longer fails on some dates.
+
 ## 1.19.0 (2026-12-02)
 
 - **A new top menu.** The single row of 18 pages is now four sections across

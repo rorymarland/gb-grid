@@ -227,4 +227,3 @@ def run(home, now):
     products = discover(home, now)
     fetch_rates(home, products, region, now)
     home.products, home.region = products, region
-    home.compare_key = None

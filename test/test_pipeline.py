@@ -5,7 +5,7 @@ import os
 import sys
 import tempfile
 import threading
-from datetime import date, timedelta
+from datetime import date
 from http.server import ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))

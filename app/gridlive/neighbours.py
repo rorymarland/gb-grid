@@ -17,7 +17,7 @@ import urllib.parse
 from datetime import datetime, timezone
 
 from . import fetch
-from .config import ENERGINET, ODRE, log
+from .config import ENERGINET, ODRE
 from .fetch import FetchError, as_float
 from .reference import COUNTRY_ORDER, IMPORT_FACTORS
 from .timeutil import parse_time

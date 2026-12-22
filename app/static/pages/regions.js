@@ -375,7 +375,7 @@ var nbData = null;
 
 function nbStatus(d) {
   /* Why there's nothing to show, in words */
-  var feeds = d.feeds || {}, n = feeds.neighbours, e = feeds.entsoe;
+  var feeds = d.feeds || {}, n = feeds.neighbours;
   if (n && n.error && !n.ok) return 'RTE’s and Energinet’s figures haven’t come through yet: ' + n.error;
   if (n && n.error) return 'The last attempt to fetch RTE’s and Energinet’s figures failed (' + n.error + '); trying again every 15 minutes.';
   if (!d.gb.length) return 'Waiting for NESO’s carbon intensity for Britain.';

@@ -1,6 +1,7 @@
 """Time helpers. Everything internal is UTC epoch seconds; settlement periods follow UK clock time."""
 
 import time
+from bisect import bisect_right
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
@@ -89,8 +90,16 @@ def _bst_bounds(year):
             int(datetime(end.year, end.month, end.day, 1, tzinfo=timezone.utc).timestamp()))
 
 
+# Every BST start and end from 1970 to 2199, in order: an odd count of them at or before t means BST.
+# (A binary search here is much quicker than gmtime per call, which mattered for SQL over 300,000 rows.)
+_BST_CHANGES = [b for year in range(1970, 2200) for b in _bst_bounds(year)]
+_BST_FIRST, _BST_LAST = _BST_CHANGES[0] - 86400 * 80, _BST_CHANGES[-1]
+
+
 def uk_offset(t):
     """Seconds Europe/London is ahead of UTC at epoch t (BST starts and ends at 01:00 UTC)."""
+    if _BST_FIRST <= t < _BST_LAST:
+        return 3600 if bisect_right(_BST_CHANGES, t) % 2 else 0
     starts, ends = _bst_bounds(time.gmtime(t).tm_year)
     return 3600 if starts <= t < ends else 0
 
@@ -98,9 +107,24 @@ def uk_offset(t):
 EPOCH_DAY = date(1970, 1, 1)
 
 
+@lru_cache(maxsize=4096)
+def _day(number):
+    return EPOCH_DAY + timedelta(days=number)
+
+
 def uk_day(t):
     """The local (Europe/London) date at UTC epoch t: uk_clock's date, without formatting the time."""
-    return EPOCH_DAY + timedelta(days=int((t + uk_offset(t)) // 86400))
+    return _day(int((t + uk_offset(t)) // 86400))
+
+
+@lru_cache(maxsize=16384)
+def _midnight(number):
+    return uk_midnight_utc(_day(number))
+
+
+def uk_day_start(t):
+    """UTC epoch of the UK midnight that starts t's local day (uk_midnight_utc(uk_day(t)), cached by day)."""
+    return _midnight(int((t + uk_offset(t)) // 86400))
 
 
 def uk_clock(t):

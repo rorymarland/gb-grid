@@ -1,6 +1,6 @@
 /* Year in review: /review. The grid's year and your home's (gridlive/review.py) */
 import G from '/static/js/gb.js';
-import { FUEL_ORDER, FUEL_NAMES, fuelColour } from '/static/js/charts.js';
+import { FUEL_ORDER, FUEL_NAMES } from '/static/js/charts.js';
 import { renderParts } from '/static/js/summary.js';
 
 var h = G.h, s = G.s, byId = G.byId, clear = G.clear, num = G.num, niceStep = G.niceStep, makeTip = G.makeTip;

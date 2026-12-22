@@ -92,6 +92,13 @@ function renderList() {
 
 /* ---------- the day ---------- */
 
+/* Elexon's cash flows are positive when a unit is paid: wind farms with negative bids are paid to turn
+   down, those bidding above zero pay back what they saved */
+function windMoney(pounds) {
+  if (!num(pounds) || Math.abs(pounds) < 500) return '';
+  return pounds > 0 ? ', paid ' + G.money(pounds) + ' to do so' : ', which paid back ' + G.money(-pounds);
+}
+
 function renderDay() {
   var d = state.data, rows = d.series[state.day], host = clear(byId('day-chart'));
   var filled = rows.filter(function (r) { return r[1] !== null; });
@@ -99,7 +106,7 @@ function renderDay() {
   filled.forEach(function (r) { down -= r[1]; up += r[2]; paid += r[3] + r[4]; wind -= r[5]; windPaid += r[6]; });
   var trades = ((d.imbalance || {})[state.day] || {}).summary;
   trades = trades && trades.trades;
-  byId('day-sub').textContent = filled.length ? (state.day === 'today' ? 'So far today' : 'Yesterday') + ': ' + mwh(up) + ' turned up and ' + mwh(down) + ' turned down (' + mwh(wind) + ' of it wind), costing ' + G.money(paid) + ' in total' +
+  byId('day-sub').textContent = filled.length ? (state.day === 'today' ? 'So far today' : 'Yesterday') + ': ' + mwh(up) + ' turned up and ' + mwh(down) + ' turned down (' + mwh(wind) + ' of it wind' + windMoney(windPaid) + '), costing ' + G.money(paid) + ' in total' +
       (trades && trades.actions ? ', plus ' + (trades.net < 0 ? 'a net ' + G.money(-trades.net) + ' received' : 'a net ' + G.money(trades.net)) + ' on ' + G.plural(trades.actions, 'trade', 'trades') + ' outside the Balancing Mechanism, mostly across the interconnectors.' : '.')
     : 'Waiting for Elexon’s figures for ' + state.day + '.';
   var width = Math.max(300, host.clientWidth || 900), height = 230, padL = 72, padR = 8, padT = 10, padB = 22;

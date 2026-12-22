@@ -2,9 +2,8 @@ import G from '/static/js/gb.js';
 import { mountOutlook } from '/static/js/outlook.js';
 import { mountSummary } from '/static/js/summary.js';
 
-var byId = G.byId, clear = G.clear, add = G.add, h = G.h, s = G.s, num = G.num, hm = G.hm, fetchText = G.fetchText, ago = G.ago;
+var byId = G.byId, clear = G.clear, h = G.h, s = G.s, num = G.num, hm = G.hm, fetchText = G.fetchText, ago = G.ago;
 
-var NS = 'http://www.w3.org/2000/svg';
 var TZ = 'Europe/London';
 var ORDER = ['nuclear', 'wind', 'solar', 'hydro', 'biomass', 'imports', 'storage', 'gas', 'other'];
 var NAMES = {
@@ -38,7 +37,6 @@ var state = {
 
 /* ---------- formatting ---------- */
 
-var timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ });
 var weekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: TZ });
 var weekdayLongFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: TZ });
 var dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
@@ -593,9 +591,9 @@ function renderForecast(live) {
   var future = (region ? live.region.forecast : live.forecast) || [];
   var best = byId('best');
   var scale = clear(byId('forecast-scale'));
+  var area = region ? live.region.name : 'Great Britain';
   if (!future.length && !past.length) {
     var feed = live.status && live.status[region ? 'region' : 'carbon'];
-    var area = region ? live.region.name : 'Great Britain';
     best.textContent = 'No carbon intensity forecast for ' + area + ' has arrived yet.';
     host.appendChild(h('p', { cls: 'empty', text: feed && feed.last_error
       ? 'The last attempt failed: ' + feed.last_error
@@ -618,7 +616,6 @@ function renderForecast(live) {
   var flat = Boolean(win) && win.worst - win.average < 2;
   clear(best);
   if (win && flat) {
-    var area = region ? live.region.name : 'Great Britain';
     if (win.average < 0.5) {
       best.appendChild(document.createTextNode('NESO forecasts the electricity used in ' + area + ' at '));
       best.appendChild(h('strong', { text: '0 g/kWh' }));
@@ -781,7 +778,6 @@ function renderSources(live) {
     return;
   }
   var map = sourceMap(live);
-  var hist = history24();
   var table = h('table', { cls: 'src' });
   table.appendChild(h('thead', null, h('tr', null, [
     h('th', { scope: 'col', text: 'Source' }),
