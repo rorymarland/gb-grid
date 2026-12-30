@@ -24,7 +24,7 @@ from .store import UPSERT_ST
 # has since given it (Bid-Offer Acceptances). Units are placed on the map
 # through stations.csv.
 #
-# Until 1.20.0 each fuel's estimates were then scaled to add up to Elexon's
+# Until 1.21.0 each fuel's estimates were then scaled to add up to Elexon's
 # measured FUELINST total. Checked against Elexon's metered output (B1610) for
 # 207 half hours from 25 November to 22 December 2026, that made every week
 # worse: a typical miss of 11.9% of output against 10.3% without (hydro 54%

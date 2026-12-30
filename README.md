@@ -569,7 +569,7 @@ Some things to do with it:
 - **The carbon of a car charge:** call `rest_command.gb_grid_charge` with the
   start, end and kWh, and the region if you charged away from home. It
   answers with g/kWh and kg of CO₂, weighted by how much of each half hour the
-  charge covered. Your own region is kept for 400 days from version 1.20.0,
+  charge covered. Your own region is kept for 400 days from version 1.21.0,
   every other region for three days; before that it uses Great Britain's
   figure, which goes back to 2009, and `place` in the answer says which. Great
   Britain's is always there too (`gb_carbon`, `gb_kg`): a charge in South

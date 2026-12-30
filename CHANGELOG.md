@@ -4,7 +4,9 @@ Notable changes in each release. Version numbers follow
 [semantic versioning](https://semver.org/), so the `1` image tag only moves to
 releases that keep working with your existing settings and data.
 
-## 1.20.0 (unreleased)
+## 1.21.0 (2026-12-30)
+
+There was no 1.20.0: its changes are all here.
 
 - **Listen.** A year of electricity as a piece of music, with a day to a step
   and a week to a bar of 7/8: wind is the melody, gas the chords, nuclear the
