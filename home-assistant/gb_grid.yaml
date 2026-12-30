@@ -121,7 +121,7 @@ rest:
         availability: "{{ value_json.updated is not none }}"
         device_class: timestamp
         icon: mdi:text-box-outline
-        json_attributes: [briefing]
+        json_attributes: [briefing, wind_drought_start, wind_drought_end, wind_drought_cold]
     binary_sensor:
       - name: GB grid cleanest window now
         unique_id: gb_grid_greenest_now
@@ -132,12 +132,12 @@ rest:
         unique_id: gb_grid_alert
         value_template: "{{ value_json.alert }}"
         device_class: problem
-      # Three or more days running with wind farms under 15% of their capacity, now or in the week ahead
+      # Three or more days running with wind farms under 15% of their capacity, now or in the week ahead.
+      # Its dates are attributes of the briefing sensor, as REST binary sensors can't have any
       - name: GB grid wind drought
         unique_id: gb_grid_wind_drought
         value_template: "{{ value_json.wind_drought }}"
         icon: mdi:weather-windy-variant
-        json_attributes: [wind_drought_start, wind_drought_end, wind_drought_cold]
 
 # The carbon of a car charge. Call rest_command.gb_grid_charge with the session's start, end and kWh:
 #

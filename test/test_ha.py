@@ -100,6 +100,7 @@ used = set(re.findall(r'value_json\.(\w+)', package))
 for group in re.findall(r'json_attributes: \[([^\]]*)\]', package):
     used |= {k.strip() for k in group.split(',')}
 check('package: every key exists', used and used <= set(body), used - set(body))
+check('package: no attributes on binary sensors, which Home Assistant refuses', 'json_attributes' not in package.split('    binary_sensor:')[1].split('\nrest_command:')[0].split('\n# The carbon')[0])
 KEYS = {'updated', 'fresh', 'carbon', 'carbon_index', 'region', 'region_carbon', 'region_carbon_index', 'greenest_place', 'greenest_hours', 'greenest_start',
         'greenest_end', 'greenest_carbon', 'greenest_now', 'greenest_flat', 'demand_gw', 'wind_gw', 'low_carbon_percent', 'fossil_percent', 'wind_percent',
         'solar_percent', 'hydro_percent', 'nuclear_percent', 'biomass_percent', 'gas_percent', 'imports_percent', 'price', 'frequency', 'spare_mw', 'spare_at',
