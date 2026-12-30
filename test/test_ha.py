@@ -103,7 +103,7 @@ check('package: every key exists', used and used <= set(body), used - set(body))
 KEYS = {'updated', 'fresh', 'carbon', 'carbon_index', 'region', 'region_carbon', 'region_carbon_index', 'greenest_place', 'greenest_hours', 'greenest_start',
         'greenest_end', 'greenest_carbon', 'greenest_now', 'greenest_flat', 'demand_gw', 'wind_gw', 'low_carbon_percent', 'fossil_percent', 'wind_percent',
         'solar_percent', 'hydro_percent', 'nuclear_percent', 'biomass_percent', 'gas_percent', 'imports_percent', 'price', 'frequency', 'spare_mw', 'spare_at',
-        'spare_level', 'alert', 'alert_title', 'briefing'}
+        'spare_level', 'alert', 'alert_title', 'briefing', 'wind_drought', 'wind_drought_start', 'wind_drought_end', 'wind_drought_cold'}
 check('readings: no key removed since 1.20.0', KEYS <= set(body), KEYS - set(body))
 
 print('home assistant tests: %s' % ('%d failed' % failures if failures else 'all passed'))

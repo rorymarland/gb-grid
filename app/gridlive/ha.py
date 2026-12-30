@@ -5,11 +5,12 @@ add to them, but don't rename or remove any without a new major version.
 Everything comes from data the dashboard already holds, so polling these sends no requests upstream."""
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from .config import REGION_ID
 from .reference import REGION_NAMES
 from .timeutil import floor_to, local_epoch, uk_clock, uk_midnight_utc
+from .weather import droughts
 
 FRESH = 30 * 60             # generation older than this isn't "now", so those readings go blank
 WINDOW_HOURS = 3
@@ -115,6 +116,9 @@ def readings(grid, now, hours=WINDOW_HOURS):
         'alert': bool(notices),
         'alert_title': notices[0]['title'] if notices else None,
     })
+    spell = droughts(grid.store, now)['spell']
+    body.update({'wind_drought': bool(spell), 'wind_drought_start': spell and spell['start'], 'wind_drought_end': spell and spell['end'],
+                 'wind_drought_cold': bool(spell and spell['cold'])})
     body['briefing'] = briefing(grid, body, window, now)
     return body
 
@@ -147,6 +151,10 @@ def briefing(grid, body, window, now):
         peak = max(wind, key=lambda p: p[1])
         out.append('Britain’s wind farms are forecast to average %.0f GW %s, peaking at %.0f GW around %s.'
                    % (sum(v for _, v in wind) / len(wind) / 1000, word, peak[1] / 1000, uk_clock(peak[0])[1]))
+    if body['wind_drought']:
+        last = date.fromisoformat(body['wind_drought_end'])
+        out.append('%s wind drought is %s until %s.' % ('A cold' if body['wind_drought_cold'] else 'A',
+                   'here' if body['wind_drought_start'] <= today.isoformat() else 'forecast from %s' % date.fromisoformat(body['wind_drought_start']).strftime('%A'), last.strftime('%A')))
     if body['alert']:
         out.append('NESO has a notice in force: %s.' % body['alert_title'])
     elif body['spare_level'] and body['spare_level'].lower() in ('tight', 'very tight'):

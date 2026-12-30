@@ -70,3 +70,12 @@
 .wx-storm-near { fill: var(--warn); background: var(--warn); }
 .wx-storm-over { fill: var(--bad); background: var(--bad); }
 .sw.wx-storm-near, .sw.wx-storm-over { border-radius: 2px; }
+
+/* Wind droughts: a bar a day, filled to the share of capacity; days in a drought are outlined */
+.wx-days { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 18px 0 0; padding: 0; max-width: 760px; }
+.wx-days li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 10px; font-size: 13px; color: var(--ink-2); }
+.wx-days li.in { background: var(--wash); }
+.wx-days b { color: var(--ink); font-size: 15px; font-weight: 640; margin-top: 6px; }
+.wx-day-bar { height: 110px; width: min(44px, 80%); background: var(--chip); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+.wx-day-bar i { display: block; width: 100%; background: var(--c-wind); }
+.wx-day-bar i.low { background: var(--warn); }

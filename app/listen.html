@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<!--#head-->
+<title>GB grid to listen to</title>
+<link rel="stylesheet" href="{{static:pages/listen.css}}">
+</head>
+<body>
+<!--#header-->
+<main class="wrap" id="main">
+  <section class="page-head">
+    <h1>Listen</h1>
+    <p class="lede" id="lede">A year of Britain’s electricity as a piece of music, or the grid at this moment as a drone. Every note comes from the figures.</p>
+  </section>
+
+  <section class="ls" aria-label="Player">
+    <div class="ls-stage">
+      <canvas id="stage" role="img" aria-label="The year as a ring with a spoke for each day"></canvas>
+      <button type="button" class="ls-play" id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="ls-side">
+      <div class="toggle" role="group" aria-label="What to listen to" id="mode">
+        <button type="button" data-mode="year" aria-pressed="true">A year</button>
+        <button type="button" data-mode="now" aria-pressed="false">The grid now</button>
+      </div>
+      <div class="ls-read"><h2 id="when">Loading the year…</h2><p id="what"></p></div>
+      <div id="year-controls">
+        <input type="range" id="seek" min="0" max="364" value="0" aria-label="Day of the year">
+        <div class="ls-row">
+          <label>Year <select id="year"></select></label>
+          <label>Speed <select id="speed"><option value="0.5">Slow, 3 minutes</option><option value="0.3333333" selected>Steady, 2 minutes</option><option value="0.2">Quick, 73 seconds</option></select></label>
+        </div>
+      </div>
+      <h3 id="voices-title">The voices</h3>
+      <ul class="ls-voices" id="voices" aria-labelledby="voices-title"></ul>
+      <div class="ls-row" id="exports">
+        <button type="button" class="ls-btn" id="wav" disabled>Save audio (WAV)</button>
+        <button type="button" class="ls-btn" id="midi" disabled>Save notes (MIDI)</button>
+      </div>
+      <p class="ls-note" id="note" role="status"></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="how-title">
+    <div class="panel-head"><h2 id="how-title">How it works</h2></div>
+    <div class="explain" id="how-year">
+      <p>A day is one step, so a week makes a bar of seven, with Monday on the first beat. The drums only play on working days, and hit harder on days that used more electricity, so you can hear the weekends and the Christmas lull. The scales are the same for every year: play 2012 and then 2025 to hear coal go and the wind arrive.</p>
+      <p>Each month has its own chord, minor in winter and major in summer. That part is a choice, not data. So is the key, F major, picked so any mix of the voices is in tune.</p>
+      <p>The MIDI file has a track for each voice, in 7/8 at the speed you’ve picked, with the held voices’ daily levels as expression (controller 11). Voices you’ve turned off are left out of both files.</p>
+    </div>
+    <div class="explain" id="how-now" hidden>
+      <p>The hum is the mains’ own. Transformers sing at twice the grid’s frequency and its multiples, so it plays 100, 200 and 300 Hz, moved by however far the grid is from 50 Hz. Beside each is the same note from a perfect 50 Hz. When the grid is off, the two drift in and out of step and the hum swells: the further out it is, the faster it beats.</p>
+      <p>The other notes are tuned to 50 Hz too, a slightly sharp G. The more there is of each source, the louder or more often you hear it. It follows the live figures, checked every 15 seconds. The hum is low, so use headphones or proper speakers.</p>
+    </div>
+  </section>
+
+  <footer class="foot"><!--#credits--></footer>
+</main>
+<script type="module" src="{{static:pages/listen.js}}"></script>
+</body>
+</html>

@@ -772,7 +772,7 @@ function renderTypes(data) {
   var scaleFor = { wind: ['WIND'], nuclear: ['NUCLEAR'], gas: ['CCGT', 'OCGT'], biomass: ['BIOMASS'], hydro: ['NPSHYD'], storage: ['PS', 'BATTERY', 'BESS'], other: ['OTHER', 'COAL', 'OIL'] };
   table.appendChild(h('thead', null, h('tr', null, [
     h('th', { text: 'Type' }), h('th', { cls: 'num', text: 'Now (GW)' }), h('th', { cls: 'num', text: 'On the map' }),
-    h('th', { cls: 'num hide-sm', text: 'Stations' }), h('th', { cls: 'num hide-sm', text: 'Model scale' })
+    h('th', { cls: 'num hide-sm', text: 'Stations' }), h('th', { cls: 'num hide-sm', text: 'Measured ÷ modelled' })
   ])));
   var body = h('tbody');
   var sum = 0, mapped = 0;

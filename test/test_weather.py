@@ -210,6 +210,51 @@ v = wx.view(withfleet, time.time())
 check('storms: on the page, from the mock’s weekly storm', v['storms']['spells'] and any(x['level'] == 'likely' for x in v['storms']['spells'])
       and v['storms']['capacity_mw'] == 2300, [(x['n'], x['peak']) for x in v['storms']['spells']])
 
+# ---- wind droughts, by hand: a straight-line curve, so 10 m/s is 50% ----------------------------
+from datetime import date  # noqa: E402
+from gridlive.events import Events, MAJOR, NOTABLE  # noqa: E402
+curve = [[float(x), x * 5.0, 9] for x in range(0, 21, 2)]
+check('drought: between the bins and beyond them', wx.expected_share(curve, 3) == 15 and wx.expected_share(curve, 40) == 100 and wx.expected_share(curve, 0) == 0)
+still = server.Store(tempfile.mkdtemp())
+noon = server.uk_midnight_utc(date(2026, 12, 10)) + 43200
+
+
+def week(speeds, temp):
+    still.write("DELETE FROM wx WHERE k != ?", [('',)], history=False)
+    for i, v in enumerate(speeds):       # from two days back
+        base = noon - 43200 + (i - 2) * 86400
+        still.write('INSERT INTO wx (k, t, v) VALUES (?, ?, ?)', [('wind', base + h * 3600, v) for h in range(24)] + [('temp', base + h * 3600, temp) for h in range(24)], history=False)
+
+
+week([10, 10, 9, 2, 2.5, 1.5, 10, 2, 2, 9], 2.0)
+dr = wx.droughts(still, noon, curve)
+check('drought: three still days, 11 to 13 December', dr['spell'] == {'start': '2026-12-11', 'end': '2026-12-13', 'days': 3, 'share': 10.0, 'temp': 2.0, 'cold': True}, dr)
+check('drought: two still days aren’t one', wx.droughts(still, noon + 4 * 86400, curve)['spell'] is None)
+check('drought: no curve yet', wx.droughts(still, noon, curve[:3]) == {'days': [], 'spell': None})
+week([2, 2, 2, 9, 9, 9, 9, 9, 9, 9], 8.0)
+check('drought: under way, ending today, mild', wx.droughts(still, noon, curve)['spell']['start'] == '2026-12-08' and not wx.droughts(still, noon, curve)['spell']['cold'])
+check('drought: over yesterday', wx.droughts(still, noon + 86400, curve)['spell'] is None)
+
+
+class Grid:
+    store = still
+    bal = None
+
+
+import gridlive.events as ev_module  # noqa: E402
+ev_module.droughts = lambda s, n: wx.droughts(s, n, curve)
+events = Events(Grid())
+week([10, 10, 9, 2, 2.5, 1.5, 10, 2, 2, 9], 2.0)
+one = events.drought_events(noon)
+check('drought event: cold ones are major', len(one) == 1 and one[0]['id'] == 'drought-2026-12-11' and one[0]['level'] == MAJOR and 'Friday 11 December to Sunday 13 December, 3 days' in one[0]['detail'][0], one)
+events.save(one)
+week([10, 10, 9, 9, 2, 2, 2, 2, 9, 9], 9.0)      # the forecast slips a day, lengthens and warms
+two = events.drought_events(noon + 3600)
+check('drought event: the same one as the forecast moves', two[0]['id'] == one[0]['id'] and two[0]['t'] == one[0]['t'] and two[0]['level'] == NOTABLE and two[0]['data']['start'] == '2026-12-11' and two[0]['data']['end'] == '2026-12-15', two)
+still.write('DELETE FROM ev WHERE kind = ?', [('weather',)], history=False)
+week([10] * 8 + [2, 2, 2], 2.0)
+check('drought event: not yet, six days off', wx.droughts(still, noon, curve)['spell']['start'] == '2026-12-16' and events.drought_events(noon) == [])
+
 httpd.shutdown()
 print('weather tests:', 'all passed' if not failures else '%d failed' % failures)
 sys.exit(1 if failures else 0)

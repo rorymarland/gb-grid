@@ -22,8 +22,16 @@ from .store import UPSERT_ST
 # unit's output is modelled from what it told the system operator it would
 # do (its Physical Notification) overridden by any instruction the operator
 # has since given it (Bid-Offer Acceptances). Units are placed on the map
-# through stations.csv, and each fuel's estimates are scaled so they add up
-# to Elexon's measured FUELINST total for the same five minutes.
+# through stations.csv.
+#
+# Until 1.20.0 each fuel's estimates were then scaled to add up to Elexon's
+# measured FUELINST total. Checked against Elexon's metered output (B1610) for
+# 207 half hours from 25 November to 22 December 2026, that made every week
+# worse: a typical miss of 11.9% of output against 10.3% without (hydro 54%
+# against 5%, storage 28% against 18%, gas 8.1% against 7.4%). FUELINST counts
+# things the map doesn't have, such as about 175 MW of small hydro, and nets
+# pumping off pumped storage. Correcting each unit by how far it had been out
+# over the fortnight before was worse still. The ratio is kept for information.
 # --------------------------------------------------------------------------
 
 # Unit fuel type -> display category (matches the overview's colours)
@@ -459,11 +467,8 @@ class Units:
         scale = {}
         for fuel, total in estimated.items():
             target = measured.get('BESS' if fuel == 'BATTERY' else fuel)
-            factor = 1.0
             if t and target is not None and total > 1:
-                raw = max(0.0, float(target)) / total
-                factor = raw if 0.4 <= raw <= 2.5 or target < 50 else 1.0
-            scale[fuel] = factor
+                scale[fuel] = max(0.0, float(target)) / total
 
         stations, unplaced, instructions = {}, [], []
         categories = {cat: {'mapped': 0.0, 'unplaced': 0.0, 'estimated': 0.0} for cat in CATEGORY_ORDER}
@@ -472,7 +477,7 @@ class Units:
                 instructions.append({'unit': unit, 'elexon': elexon, 'sid': sid,
                                      'cat': unit_category(fuel, self.fleet.stations.get(sid), ref),
                                      'delta': round(level - planned[unit], 1), 'level': round(level, 1)})
-            mw = level * scale.get(fuel, 1.0) if level > 0 else level
+            mw = level
             cat = unit_category(fuel, self.fleet.stations.get(sid), ref)
             if level > 0:
                 categories[cat]['estimated'] += level

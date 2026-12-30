@@ -70,6 +70,7 @@ PAGES = [
     ('review', '/review', 'Year in review', 'review.html'),
     ('forecasts', '/forecasts', 'Forecasts', 'forecasts.html'),
     ('sandbox', '/sandbox', 'What if?', 'sandbox.html'),
+    ('listen', '/listen', 'Listen', 'listen.html'),
     ('glossary', '/glossary', 'Glossary', 'glossary.html'),
     ('station', '/station', 'Station', 'station.html'),  # one station: reached from the map, Stations and search
     ('display', '/display', 'Display', 'display.html'),  # kiosk view: a header button, not in the menus
@@ -94,6 +95,7 @@ PAGE_META = {
     'review': ('time', 'The grid’s year and your home’s, worth keeping'),
     'forecasts': ('time', 'How good NESO’s forecasts and the dashboard’s own figures are'),
     'sandbox': ('explore', 'Trip a power station and see what happens'),
+    'listen': ('explore', 'A year of electricity as music, or the grid’s hum now'),
     'glossary': ('explore', 'Every term the dashboard uses, in plain English'),
 }
 STATIC_TYPES = {

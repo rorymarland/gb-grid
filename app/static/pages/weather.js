@@ -104,6 +104,25 @@ function renderWeek(d) {
 
 function gwOf(mw) { return num(mw) ? (mw / 1000).toFixed(1) : '–'; }
 
+/* ---------- wind droughts ---------- */
+
+function renderDroughts(d) {
+  var dr = d.droughts, host = clear(byId('still-days'));
+  byId('still-panel').hidden = !(dr && dr.days.length);
+  if (byId('still-panel').hidden) return;
+  var noon = function (iso) { return Date.parse(iso + 'T12:00:00Z') / 1000; }, today = dayKey(d.now), sp = dr.spell;
+  byId('still-head').textContent = sp ? (sp.start <= today ? 'A wind drought is under way, to ' : 'A wind drought is forecast from ' + G.day(noon(sp.start)) + ' to ') + G.day(noon(sp.end)) +
+    ': about ' + Math.round(sp.share) + '% of capacity' + (sp.cold ? ', and cold with it at ' + Math.round(sp.temp) + ' °C' : '') + '.' : 'No wind drought in the week ahead.';
+  dr.days.filter(function (x) { return x.d >= today; }).forEach(function (x) {
+    var low = x.share < dr.under, inside = sp && x.d >= sp.start && x.d <= sp.end;
+    host.appendChild(h('li', { cls: inside ? 'in' : null }, [
+      h('span', { cls: 'wx-day-bar' }, h('i', { cls: low ? 'low' : null, style: 'height:' + Math.max(2, Math.min(100, x.share)).toFixed(1) + '%' })),
+      h('b', { text: Math.round(x.share) + '%' }), h('span', { text: x.d === today ? 'Today' : dayName(noon(x.d)) })
+    ]));
+  });
+}
+function dayKey(t) { return new Intl.DateTimeFormat('en-CA', { timeZone: G.TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t * 1000)); }
+
 function renderStorms(d) {
   var st = d.storms, host = clear(byId('storms')), head = byId('storm-head');
   legend('storm-key', [['wx-storm-near', 'Within 3 m/s of it (22 to 25 m/s)'], ['wx-storm-over', 'Over it (25 m/s or more): turbines likely stopping']]);
@@ -275,6 +294,7 @@ function render(d) {
   renderNow(d);
   renderWeek(d);
   renderStorms(d);
+  renderDroughts(d);
   renderRelations(d);
   G.setLive('good', 'Open-Meteo, for ' + G.hm(d.hour));
 }

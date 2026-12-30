@@ -288,5 +288,25 @@ try:
 finally:
     server.fetch.get_json = original
 
+# ---- NESO's better carbon intensity, from 2026 ------------------------------------------------
+from gridlive.longterm import CARBON_FROM, LongHistory, correct_carbon  # noqa: E402
+cc = server.Store(tempfile.mkdtemp())
+C = CARBON_FROM
+cc.write('INSERT INTO lh (t, gas, ci) VALUES (?, ?, ?)', [(C - 1800, 1, 200), (C, 1, 200), (C + 1800, 1, 200), (C + 3600, 1, 200)], history=False)
+cc.write('INSERT INTO fci (t, fc, act) VALUES (?, ?, ?)', [(C - 1800, 1, 150), (C, 1, 150), (C + 1800, 1, 0)], history=False)
+check('carbon: corrected from 2026, not where the record is 0 or missing', correct_carbon(cc) == 1 and [v for (v,) in cc.query('SELECT ci FROM lh ORDER BY t')] == [200, 150, 200, 200])
+check('carbon: nothing more to do', correct_carbon(cc) == 0)
+stamp = lambda t: server.time.strftime('%Y-%m-%dT%H:%M:%S', server.time.gmtime(t))  # noqa: E731
+original = server.fetch.get_json
+server.fetch.get_json = lambda url, **k: {'result': {'records': [{'DATETIME': stamp(C), 'GAS': 1, 'CARBON_INTENSITY': 200}, {'DATETIME': stamp(C + 1800), 'GAS': 5, 'CARBON_INTENSITY': 210}]}}
+try:
+    reader = LongHistory(cc)
+    reader.resource = 'x'
+    _, changed = reader.fetch_mix(after=C - 1800)
+finally:
+    server.fetch.get_json = original
+check('carbon: reading NESO’s mix again keeps the correction and takes the rest', changed == 1 and cc.query('SELECT gas, ci FROM lh WHERE t >= ? ORDER BY t', (C,))[:2] == [(1, 150), (5, 210)],
+      cc.query('SELECT t, gas, ci FROM lh ORDER BY t'))
+
 print('review tests:', 'all passed' if not failures else '%d failed' % failures)
 sys.exit(1 if failures else 0)

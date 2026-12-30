@@ -115,24 +115,21 @@ units.compute(T, fuelinst_t, measured, pn, date(2026, 11, 6), 29, T)
 snap = units.snapshot
 st = snap['stations']
 check('stations placed', set(st) == {1, 2, 3, 4, 5}, sorted(st))
-check('gas scaled to measured', abs(st[1]['mw'] - 360.0) < 0.01, st[1])
-check('wind uses latest acceptance then scales with the unplaced unit', abs(snap['scale']['WIND'] - 0.9) < 1e-6, snap['scale'])
-check('wind station', abs(st[2]['mw'] - 180.0) < 0.01, st[2])
-check('acceptance not yet started is ignored', abs(st[5]['mw'] - 1100.0) < 0.01, st[5])
-check('pumping kept negative and unscaled', abs(st[3]['mw'] + 300.0) < 0.01, st[3])
-check('battery unscaled without a measured total', abs(st[4]['mw'] - 40.0) < 0.01, st[4])
+check('gas as scheduled, not scaled to the measured total', abs(st[1]['mw'] - 400.0) < 0.01, st[1])
+check('measured against modelled, for information', abs(snap['scale']['WIND'] - 0.9) < 1e-6 and abs(snap['scale']['CCGT'] - 0.9) < 1e-6, snap['scale'])
+check('wind station uses the latest acceptance', abs(st[2]['mw'] - 200.0) < 0.01, st[2])
+check('acceptance not yet started is ignored', abs(st[5]['mw'] - 1000.0) < 0.01, st[5])
+check('pumping kept negative', abs(st[3]['mw'] + 300.0) < 0.01, st[3])
+check('battery', abs(st[4]['mw'] - 40.0) < 0.01 and 'BATTERY' not in snap['scale'], st[4])
 check('instructed count', st[2]['instructed'] == 1 and st[1]['instructed'] == 0)
 unplaced = {u['unit']: u for u in snap['unplaced']}
-check('unplaced lists the lost wind farm', 'T_LOST-1' in unplaced and abs(unplaced['T_LOST-1']['mw'] - 180.0) < 0.01, snap['unplaced'])
+check('unplaced lists the lost wind farm', 'T_LOST-1' in unplaced and abs(unplaced['T_LOST-1']['mw'] - 200.0) < 0.01, snap['unplaced'])
 check('interconnector, supplier and demand units excluded', set(unplaced) == {'T_LOST-1'}, sorted(unplaced))
-check('categories', abs(snap['categories']['wind']['mapped'] - 180.0) < 0.01 and abs(snap['categories']['wind']['unplaced'] - 180.0) < 0.01, snap['categories']['wind'])
+check('categories', abs(snap['categories']['wind']['mapped'] - 200.0) < 0.01 and abs(snap['categories']['wind']['unplaced'] - 200.0) < 0.01, snap['categories']['wind'])
 check('reference capacity summed', st[1]['ref_cap'] == 1000.0, st[1])
 history = store.query('SELECT id, mw FROM st WHERE t = ?', (fuelinst_t,))
 check('history written', len(history) == 5, history)
 
-# A wildly different estimate isn't forced to match (scale guard), and no FUELINST means no scaling
-units.compute(T, fuelinst_t, {'CCGT': 4000.0, 'WIND': 360.0, 'NUCLEAR': 1100.0}, pn, date(2026, 11, 6), 29, T)
-check('scale guard', units.snapshot['scale']['CCGT'] == 1.0, units.snapshot['scale'])
 units.compute(T, None, {}, pn, date(2026, 11, 6), 29, T)
 check('no measured totals', units.snapshot['basis'] == 'scheduled' and abs(units.snapshot['stations'][1]['mw'] - 400.0) < 0.01)
 

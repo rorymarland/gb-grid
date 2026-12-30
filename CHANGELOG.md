@@ -6,6 +6,24 @@ releases that keep working with your existing settings and data.
 
 ## 1.20.0 (unreleased)
 
+- **Listen.** A year of electricity as a piece of music, with a day to a step
+  and a week to a bar of 7/8: wind is the melody, gas the chords, nuclear the
+  bass, and the drums rest at weekends as demand does. Or the grid now as a
+  drone, its hum tuned to the live frequency so you can hear it drift from
+  50 Hz. A year can be saved as a WAV or as MIDI, a track for each voice.
+- **The Map is more accurate.** Station figures are no longer scaled to each
+  fuel's national total. Against four weeks of meter readings that takes the
+  typical miss from 12% to 10%, hydro's from 54% to 5% and storage's from 28%
+  to 18%. (Correcting each station by its own record was tried too, and made
+  things worse.)
+- **2026's carbon intensity corrected.** The figure in NESO's historic mix has
+  run 12 to 24% too high since March. From 2026 the dashboard uses NESO's
+  Carbon Intensity record instead, on History, Year in review, Your home and
+  in the scores on Forecasts.
+- **Wind droughts.** Weather shows how much wind farms should make each day of
+  the week ahead, and three still days running become an event on the timeline
+  (so a notification too), a major one if it's also cold. There's a Home
+  Assistant sensor for it.
 - **Home Assistant.** A package to copy in (`home-assistant/gb_grid.yaml`)
   adds sensors for carbon intensity, the cleanest hours ahead, demand, the
   mix, spare capacity and NESO's notices, a briefing for a morning message,

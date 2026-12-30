@@ -7,6 +7,7 @@
 .k-record { --k: var(--c-nuclear); }
 .k-clean { --k: var(--ci-very-low); }
 .k-balancing { --k: var(--c-imports); }
+.k-weather { --k: var(--c-wind); }
 .k-demand { --k: var(--muted); }
 
 .tl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 8px; }

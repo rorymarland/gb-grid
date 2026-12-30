@@ -2,7 +2,8 @@
    Built from the mix rather than carbon intensity, which NESO sometimes corrects long afterwards.
    Your home's figures are only drawn when asked for, as the picture is made to be sent to people. */
 import G from '/static/js/gb.js';
-import { FUEL_ORDER, FUEL_NAMES, fuelColour } from '/static/js/charts.js';
+import { FUEL_NAMES, fuelColour } from '/static/js/charts.js';
+import { spokes, drawSpokes } from '/static/js/yearring.js';
 
 var byId = G.byId, num = G.num;
 var W = 1080, H = 1350, SCALE = 2;
@@ -14,13 +15,6 @@ var dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long',
 function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function pct(v) { return Math.round(v * 100) + '%'; }
 function noon(t) { return new Date((t + 43200) * 1000); }
-
-/* Which day of the year a UK midnight starts, counting from 0 */
-function dayIndex(t, year) {
-  var p = {};
-  new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: G.TZ }).formatToParts(noon(t)).forEach(function (x) { p[x.type] = +x.value; });
-  return Math.round((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(year, 0, 1)) / 86400000);
-}
 
 export function drawYearCard(canvas, review, daily, withHome) {
   var g = review.grid, year = review.year, f = g.figures;
@@ -35,25 +29,10 @@ export function drawYearCard(canvas, review, daily, withHome) {
   text('Britain’s electricity, day by day', 60, 88, '650 46px ' + DISPLAY, ink);
   text('Each spoke is a day: its length is the electricity used, its colours where it came from.', 60, 128, '400 23px ' + TEXT, ink2);
 
-  /* The ring. Each source is one shape reaching out to its running total, drawn from the outermost in,
-     so neighbouring days and sources meet without seams. */
-  var length = Math.round((Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000), step = Math.PI * 2 / length;
-  var order = FUEL_ORDER.filter(function (k) { return daily.fuels.indexOf(k) >= 0; });
-  var columns = order.map(function (k) { return daily.fuels.indexOf(k); });
-  var rows = daily.days.map(function (d) { return { i: dayIndex(d[0], year), v: columns.map(function (j) { return d[1][j]; }) }; });
-  var most = Math.max.apply(null, rows.map(function (r) { return r.v.reduce(function (a, b) { return a + b; }, 0); }).concat([1]));
+  var ring = spokes(daily, year), order = ring.order, step = Math.PI * 2 / ring.length;
   c.strokeStyle = hair; c.lineWidth = 2;
   c.beginPath(); c.arc(CX, CY, INNER + 1, 0, Math.PI * 2); c.stroke();
-  for (var top = order.length - 1; top >= 0; top--) {
-    c.beginPath();
-    rows.forEach(function (r) {
-      var sum = 0;
-      for (var j = 0; j <= top; j++) sum += r.v[j];
-      var a = -Math.PI / 2 + r.i * step, radius = INNER + (OUTER - INNER) * sum / most;
-      c.moveTo(CX, CY); c.arc(CX, CY, radius, a, a + step); c.closePath();
-    });
-    c.fillStyle = fuelColour(order[top]); c.fill();
-  }
+  drawSpokes(c, ring, CX, CY, INNER, OUTER);
   c.beginPath(); c.arc(CX, CY, INNER, 0, Math.PI * 2); c.fillStyle = page; c.fill();
   MONTHS.forEach(function (name, m) {
     var first = (Date.UTC(year, m, 1) - Date.UTC(year, 0, 1)) / 86400000, next = (Date.UTC(year, m + 1, 1) - Date.UTC(year, 0, 1)) / 86400000;

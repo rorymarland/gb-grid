@@ -27,6 +27,7 @@ standard library inside.
 | What's being built | `/pipeline` | Every project queuing to connect, from NESO's TEC register: by kind, stage and year, and what's due in the next 12 months |
 | Forecasts | `/forecasts` | How close NESO's wind, demand, carbon and solar forecasts came, and whether they're getting better |
 | Year in review | `/review` | The grid's year and your home's, saved for good once the year is over |
+| Listen | `/listen` | A year of electricity as music, to save as audio or MIDI, or the grid's hum at its frequency now |
 | What if? | `/sandbox` | Trip a power station and watch the first minute and the next hour |
 | Glossary | `/glossary` | Every term the dashboard uses, in plain English |
 | Display | `/display` | A full-screen slideshow for a spare screen |
@@ -144,6 +145,12 @@ each day's demand against its temperature, with how much each degree colder
 adds on a working day, and solar output against sunshine. Three requests an
 hour (wind direction comes in the same request as wind speed, for the Map's
 arrows); the first run also fetches the last 92 days.
+
+**Wind droughts:** what wind farms should average on each day of the week
+ahead, from the forecast wind and the power curve above. Three days running
+under 15% of capacity counts as a drought, which has happened about seven
+times a year since 2018 but only once or twice a winter. One within five days
+goes on the timeline, as a major event if it's cold too (under 4 °C).
 
 **Storm shutdowns:** turbines stop to protect themselves when the wind
 averages more than about 25 m/s for ten minutes. The page marks every hour in
@@ -328,7 +335,7 @@ scored once the half hour is over.
 **The dashboard's own figures** are scored the same way, against the real
 ones published later. Carbon intensity now, NESO's live figure and the
 dashboard's own from the mix (with imports at each neighbour's live figure),
-against the carbon intensity in NESO's historic generation mix weeks later.
+against the carbon intensity NESO settles on a day or two later.
 And each power station's output on the Map, modelled from what its units
 told NESO they'd do, against what Elexon says they metered about a week
 later: eight half hours a day, one request each, by kind of station, with the
@@ -364,6 +371,24 @@ drawn in your browser, in light or dark to match the page. Your home's year is
 only on it if you tick the box.
 
 ![The year in a picture](docs/year-picture.png)
+
+### Listen
+
+A year of Britain's electricity as music. A day is one step, so a week is a
+bar of 7/8 with Monday on the first beat: wind is the melody (more wind,
+higher notes), solar rings on days sunnier than the last, gas holds the chords
+and gets brighter as more of it runs, nuclear is the bass, coal a growl while
+there was any, and the drums play on working days only, harder when more is
+used. The scales are the same for every year, so 2012 and 2025 can be
+compared by ear. Turn voices on and off, pick a speed, click the ring to jump
+to a day, and save it as a WAV or as a MIDI file with a track for each voice.
+
+**The grid now** is a drone. Its hum is twice, four and six times the live
+frequency, beside the same notes from a perfect 50 Hz, so when the grid is off
+the two beat against each other. Everything is made in your browser with the
+Web Audio API: no samples, and nothing to download.
+
+![Listen](docs/listen.png)
 
 ### What if?
 
@@ -462,7 +487,7 @@ default; [`.env.example`](.env.example) explains each in more detail.
 | `NOTIFY_NTFY_URL` | (off) | An [ntfy](https://ntfy.sh/) topic address to push timeline events to; see [Notifications](#notifications) |
 | `NOTIFY_WEBHOOK_URL` | (off) | An address that receives each event as a JSON POST |
 | `NOTIFY_LEVEL` | `major` | `major`, `notable` or `all` |
-| `NOTIFY_KINDS` | every kind | Any of `frequency,outage,price,notice,record,clean,demand,balancing` |
+| `NOTIFY_KINDS` | every kind | Any of `frequency,outage,price,notice,record,clean,demand,balancing,weather` |
 | `NOTIFY_QUIET_HOURS` | (none) | UK-time hours to send nothing in, such as `23:00-07:00` |
 | `NOTIFY_NTFY_TOKEN` | (none) | Access token, if your ntfy topic needs one |
 | `OCTOPUS_API_KEY` | (off) | Your Octopus Energy API key, for [Your home](#your-home-octopus-energy). A secret: keep it in `.env` or a Docker secret |
@@ -528,8 +553,8 @@ webhook to keep everything on your network.
 [`home-assistant/gb_grid.yaml`](home-assistant/gb_grid.yaml) is a package that
 adds the grid to [Home Assistant](https://www.home-assistant.io/): carbon
 intensity (Great Britain's and your region's), the cleanest hours in the next
-day, demand, each main source's share, spare capacity, NESO's notices and a
-short briefing on the day ahead. Copy it into Home Assistant's `packages`
+day, demand, each main source's share, spare capacity, NESO's notices, wind
+droughts and a short briefing on the day ahead. Copy it into Home Assistant's `packages`
 folder, change the address in it to your dashboard's, and restart. One request
 a minute feeds every sensor, and none of it asks anything of NESO or Elexon.
 
@@ -726,8 +751,10 @@ Allowlist `api.neso.energy` to fix it.
   meter reading per station. Each unit's output comes from its Physical
   Notification (what it told the grid operator it would generate), overridden
   by any Bid-Offer Acceptances (the operator's instructions to change that).
-  Each fuel's estimates are then scaled so they add up to Elexon's measured
-  total for the same five minutes. Interconnector flows are measured.
+  They aren't scaled to Elexon's measured total for each fuel: checked against
+  four weeks of meter readings in December 2026, scaling made the typical miss
+  12% rather than 10%, and hydro's 54% rather than 5%. Interconnector flows
+  are measured.
 - **Locations** come from Wikidata for the 143 stations matched there; from
   the government's Renewable Energy Planning Database (REPD), which has
   surveyed coordinates, for 64 onshore wind, biomass and battery sites

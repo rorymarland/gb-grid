@@ -29,6 +29,21 @@ LH_START = int(datetime(2009, 1, 1, tzinfo=timezone.utc).timestamp())
 PRICE_HISTORY_START = int(datetime(2018, 1, 1, tzinfo=timezone.utc).timestamp())
 
 
+# The mix's own carbon intensity ran 12 to 24% above NESO's Carbon Intensity API from March 2026, with
+# single half hours out by up to 195 g/kWh. NESO's forecast record (fci, which the Forecasts page keeps)
+# has outturns that match the API, so from 2026 they take its place. From 2021 to 2025 the two agree
+# within 2% a year, so there's no step at the join; before 2021 the record was worked out differently
+# (up to 12% higher), so it isn't used further back.
+CARBON_FROM = int(datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp())
+CORRECT_CARBON = ('UPDATE lh SET ci = (SELECT act FROM fci WHERE fci.t = lh.t) WHERE t >= ? AND EXISTS '
+                  '(SELECT 1 FROM fci WHERE fci.t = lh.t AND act > 5 AND act IS NOT lh.ci)')   # a few are 0 in error
+
+
+def correct_carbon(store):
+    """Put NESO's better carbon intensity into the history. Returns how many half hours changed."""
+    return store.write(CORRECT_CARBON, [(CARBON_FROM,)], history=False)
+
+
 def caught_up(store):
     """Whether the history has been downloaded to the end of NESO's record: the newest half hour
     kept is the one a short page last ended on (or is under ten days old, from before that was
@@ -83,6 +98,9 @@ class LongHistory:
                 continue
             values = [as_float(record.get(c)) for c in LH_SOURCE]
             rows.append((t,) + tuple(None if v is None else int(round(v)) for v in values))
+        # The corrected figures where they're known, so reading a stretch again doesn't undo them
+        better = dict(self.store.query('SELECT t, act FROM fci WHERE t >= ? AND act > 5', (max(CARBON_FROM, rows[0][0]),))) if rows else {}
+        rows = [row[:-1] + (better.get(row[0], row[-1]),) for row in rows]
         changed = self.store.write(UPSERT_LH, rows, history=False)
         if after is not None:
             return (rows[-1][0] if rows else None), changed
@@ -136,6 +154,8 @@ class LongHistory:
         """Page through the record (10,000 half hours per query) until caught up,
         for up to an hour per poll; then check every six hours."""
         now = time.time()
+        if correct_carbon(self.store):      # NESO's record can arrive after the mix does
+            self.version += 1
         if caught_up(self.store) and now - self.mix_checked < 6 * 3600:
             return
         limit = 10000

@@ -5,7 +5,7 @@ work out while it waits for the real thing; this keeps, for each half hour, what
 Forecasts page can score it once the real figure arrives:
 
   ci_live    carbon intensity now: NESO's Carbon Intensity API figure for the half hour, against
-             the carbon intensity in NESO's historic generation mix (weeks later)
+             the figure NESO settles on, a day or two later (see longterm.correct_carbon)
   ci_own     the dashboard's own carbon intensity from the live mix, imports at the neighbours'
              live figures, against the same
 
@@ -77,9 +77,9 @@ class Accuracy:
             self.store.write('INSERT OR IGNORE INTO fsnap (kind, t, fc, made) VALUES (?, ?, ?, ?)', rows, history=False)
             self.store.write('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)',
                              [('fsnap_since_' + kind, str(int(now))) for kind in sorted({r[0] for r in rows})], history=False)
-        # Outcomes: the historic mix's carbon intensity
-        self.store.write("UPDATE fsnap SET act = (SELECT ci FROM lh WHERE lh.t = fsnap.t AND lh.ci > 0) "
-                         "WHERE kind IN ('ci_live', 'ci_own') AND act IS NULL", [()], history=False)
+        # Outcomes: NESO's settled carbon intensity, followed if NESO (or a correction) changes it
+        self.store.write("UPDATE fsnap SET act = (SELECT ci FROM lh WHERE lh.t = fsnap.t) WHERE kind IN ('ci_live', 'ci_own') "
+                         "AND EXISTS (SELECT 1 FROM lh WHERE lh.t = fsnap.t AND lh.ci > 0 AND lh.ci IS NOT fsnap.act)", [()], history=False)
         return len(rows)
 
     # ---- the Map against Elexon's meters --------------------------------------------------
@@ -178,7 +178,7 @@ class Accuracy:
 PAIRS = [
     {'key': 'ci', 'title': 'Carbon intensity, now', 'unit': 'g/kWh',
      'kinds': [('ci_live', 'NESO’s live figure, as on the Overview'), ('ci_own', 'The dashboard’s own, from the mix')],
-     'outcome': 'the carbon intensity in NESO’s historic generation mix, which runs weeks behind'},
+     'outcome': 'the carbon intensity NESO settles on, a day or two later'},
 ]
 
 

@@ -28,12 +28,13 @@ import json
 import math
 import time
 import urllib.parse
+from datetime import date, timedelta
 
 from . import fetch
 from .config import OPEN_METEO, log
 from .fetch import FetchError, as_float
 from .reference import PES_REGIONS, REGION_NAMES
-from .timeutil import uk_clock
+from .timeutil import uk_clock, uk_day, uk_midnight_utc
 from .units import map_point
 
 FIRST_DAYS = 92             # history on the first run (Open-Meteo's most)
@@ -48,6 +49,13 @@ NEAR_CUT_OUT = 22.0         # an hourly forecast this close can still mean gusty
 VARIABLES = {'wind': 'wind_speed_100m', 'temp': 'temperature_2m', 'sun': 'shortwave_radiation'}
 # Asked for alongside wind speed, in the same request: where the wind blows from, in degrees
 DIRECTION = 'wind_direction_100m'
+
+# A wind drought: this many UK days running with wind farms averaging under this share of their
+# capacity. From April 2018 to December 2026 that happened 7.5 times a year, and only 1.5 of those
+# between October and March, when it matters most (NESO's outturns, checked December 2026).
+DROUGHT_DAYS = 3
+DROUGHT_SHARE = 15.0
+COLD = 4.0                  # °C, a drought's average across Britain: about a cold winter's day
 
 # Wind: points among Britain's wind farms. Each farm in the station list counts towards the
 # nearest point, by capacity.
@@ -240,6 +248,48 @@ def storms(store, now, capacity=None):
             'capacity_mw': round(sum(capacity.values()))}
 
 
+def expected_share(curve, speed):
+    """Wind farms' likely output (% of capacity) at a British wind speed, from the last 90 days' power
+    curve (relations()['wind']['curve']): straight lines between the bins, level beyond the ends."""
+    if speed <= curve[0][0]:
+        return curve[0][1]
+    for a, b in zip(curve, curve[1:]):
+        if speed <= b[0]:
+            return a[1] + (b[1] - a[1]) * (speed - a[0]) / (b[0] - a[0])
+    return curve[-1][1]
+
+
+def droughts(store, now, curve=None):
+    """{days: [{d, share (%), temp}], spell: {start, end, days, share, temp, cold} or None}: each UK day's
+    expected wind output from two days back to a week ahead, and the first run of DROUGHT_DAYS or more
+    still days that isn't over. Days need 20 of their hours, so the part days at the ends don't count."""
+    curve = cached_relations(store, now)['wind']['curve'] if curve is None else curve
+    if len(curve) < 6:
+        return {'days': [], 'spell': None}
+    start = uk_midnight_utc(uk_clock(now)[0]) - PAST_DAYS * 86400
+    days = {}
+    for t, wind, temp in store.query("SELECT w.t, w.v, c.v FROM wx w LEFT JOIN wx c ON c.k = 'temp' AND c.t = w.t "
+                                     "WHERE w.k = 'wind' AND w.t >= ? AND w.t < ? ORDER BY w.t", (start - 7200, now + 9 * 86400)):
+        entry = days.setdefault(uk_day(t), [[], []])
+        entry[0].append(expected_share(curve, wind))
+        if temp is not None:
+            entry[1].append(temp)
+    out = [{'d': d.isoformat(), 'share': round(sum(s) / len(s), 1), 'temp': round(sum(c) / len(c), 1) if c else None}
+           for d, (s, c) in sorted(days.items()) if len(s) >= 20]
+    today, spell, run = uk_clock(now)[0].isoformat(), None, []
+    for day in out + [None]:
+        if day and day['share'] < DROUGHT_SHARE and (not run or date.fromisoformat(day['d']) - date.fromisoformat(run[-1]['d']) == timedelta(days=1)):
+            run.append(day)
+            continue
+        if len(run) >= DROUGHT_DAYS and run[-1]['d'] >= today and not spell:
+            temps = [r['temp'] for r in run if r['temp'] is not None]
+            temp = round(sum(temps) / len(temps), 1) if temps else None
+            spell = {'start': run[0]['d'], 'end': run[-1]['d'], 'days': len(run), 'share': round(sum(r['share'] for r in run) / len(run), 1),
+                     'temp': temp, 'cold': temp is not None and temp < COLD}
+        run = [day] if day and day['share'] < DROUGHT_SHARE else []
+    return {'days': out, 'spell': spell, 'under': DROUGHT_SHARE}
+
+
 # ---- the page ---------------------------------------------------------------------
 
 def median(values):
@@ -352,7 +402,7 @@ def view(store, now, live=None):
         grid = {'wind_gw': src.get('wind', {}).get('gw'), 'wind_tx_gw': (src.get('wind', {}).get('parts') or {}).get('transmission'),
                 'solar_gw': src.get('solar', {}).get('gw'), 'demand_gw': live.get('demand_gw'), 't': live.get('time')}
     return {'ready': True, 'now': int(now), 'hour': hour, 'week': week, 'current': current, 'grid': grid,
-            'storms': storms(store, now), 'relations': cached_relations(store, now)}
+            'storms': storms(store, now), 'droughts': droughts(store, now), 'relations': cached_relations(store, now)}
 
 
 _cache = {}

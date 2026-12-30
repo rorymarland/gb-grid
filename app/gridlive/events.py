@@ -18,11 +18,13 @@ from .reference import INTERCONNECTORS
 from .store import UPSERT_EV
 from .timeutil import uk_clock, uk_midnight_utc
 from .units import short_unit_id
+from .weather import droughts
 from .views_summary import FUEL_KEYS, L, T, gw, hm, money
 
 KINDS = {
     'frequency': 'Frequency', 'outage': 'Unplanned outages', 'price': 'Prices', 'notice': 'Grid notices',
     'record': 'Records', 'clean': 'Clean power', 'demand': 'Demand', 'balancing': 'Balancing',
+    'weather': 'Weather',
 }
 MAJOR, NOTABLE, DAILY = 3, 2, 1
 REPLAY_DAYS = 7          # the map's time machine
@@ -45,6 +47,11 @@ def duration(seconds):
 def day_label(t):
     d = uk_clock(t)[0]
     return '%d %s %d' % (d.day, d.strftime('%b'), d.year)
+
+
+def day_name(d):
+    """'Tuesday 5 January'"""
+    return d.strftime('%A ') + str(d.day) + d.strftime(' %B')
 
 
 def hz(value):
@@ -82,7 +89,7 @@ class Events:
         for name, detector in (('outages', self.outage_events), ('frequency', self.frequency_events),
                                ('prices', self.price_events), ('notices', self.notice_events),
                                ('daily', self.daily_events), ('records', self.record_events),
-                               ('balancing', self.constraint_events)):
+                               ('balancing', self.constraint_events), ('weather', self.drought_events)):
             try:
                 events = detector()
                 found += events
@@ -402,6 +409,35 @@ class Events:
         if stale:
             self.store.write('DELETE FROM ev WHERE id = ?', [(i,) for i in stale], history=False)
         return final
+
+    # ---- the week ahead: wind droughts ------------------------------------------
+
+    def drought_events(self, now=None):
+        """A wind drought in the forecast, once: as the forecast moves its dates by a day or two the
+        event keeps its id and time and changes its words. New ones wait until they're five days off
+        at most, as forecasts further ahead come and go."""
+        now = time.time() if now is None else now
+        spell = droughts(self.grid.store, now)['spell']
+        if not spell:
+            return []
+        first, last = date.fromisoformat(spell['start']), date.fromisoformat(spell['end'])
+        known = next((e for e in self.stored('weather', now - 21 * 86400) if e[2].get('end')
+                      and date.fromisoformat(e[2]['start']) <= last + timedelta(days=2)
+                      and date.fromisoformat(e[2]['end']) >= first - timedelta(days=2)), None)
+        if not known and first > uk_clock(now)[0] + timedelta(days=5):
+            return []
+        if known:       # keep the earliest start, as the days gone by drop out of the forecast
+            spell['start'] = min(spell['start'], known[2]['start'])
+            first = date.fromisoformat(spell['start'])
+        count = (last - first).days + 1
+        detail = 'From %s to %s, %d days, wind farms should average about %d%% of their capacity, against a usual 35%% or so.' % (
+            day_name(first), day_name(last), count, round(spell['share']))
+        if spell['cold']:
+            detail += ' It’s cold too, about %d °C, so gas and imports will have a lot to do.' % round(spell['temp'])
+        return [{'id': known[0] if known else 'drought-' + spell['start'], 't': known[1] if known else int(now), 'kind': 'weather',
+                 'level': MAJOR if spell['cold'] else NOTABLE,
+                 'title': ['A cold, still spell is forecast' if spell['cold'] else 'A wind drought is forecast'],
+                 'detail': [detail + ' ', L('See the week ahead', '/weather')], 'data': dict(spell, days=count)}]
 
     # ---- balancing: expensive constraint days -----------------------------------
 
